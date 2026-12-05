@@ -56,3 +56,8 @@ For equipment with a temperature instrument and rated inlet streams, a rough sen
 `Q (kW) = m (kg/h) × Cp (kJ/kg·K) × (Tout − Tin) / 3600`
 
 Heat capacities are assumed by stream family and inlet temperature falls back to 25 °C when the upstream equipment has no temperature value. This is deliberately labelled as an estimate. It does not close unknown streams, solve compositions/phase equilibrium, calculate pressure drop, flash, latent heat, exchanger LMTD, fouling, or perform a converged plant-wide mass/energy balance. The underlying stream rates and process topology are conceptual training inputs, not an approved design basis. Do not use the displayed values for design, operation, safeguarding, or regulatory submissions.
+
+
+## P&ID symbol legend
+
+The P&ID toolbar includes a bilingual `ISA` legend for the simplified equipment symbols currently drawn by the page. The accompanying `data/isa-symbols.json` records the symbol keys, bilingual names, example tag families, and limitations. This is a reading/training aid, not a complete implementation of ISA-5.1. No claim of symbol-by-symbol conformance is made without the approved project legend and issued P&IDs. Equipment symbols must be checked against the project drafting standard before engineering issue or construction use.
