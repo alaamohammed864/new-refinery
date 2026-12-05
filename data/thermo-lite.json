@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "mode": "training-estimate-only",
+  "units": {
+    "massFlow": "kg/h",
+    "temperature": "degC",
+    "heatCapacity": "kJ/kg-K",
+    "duty": "kW"
+  },
+  "heatCapacitiesKJkgK": {
+    "crude": 2.1,
+    "hc": 2.2,
+    "gas": 2.3,
+    "steam": 2.08,
+    "cw": 4.18,
+    "h2": 14.3,
+    "amine": 3.8,
+    "acid": 2.1,
+    "resid": 2,
+    "fuel": 2.3,
+    "flare": 2.3,
+    "water": 4.18,
+    "sulfur": 0.75,
+    "air": 1.005,
+    "n2": 1.04
+  },
+  "inletTemperatureFallbackC": 25,
+  "formula": "Q_kW = m_kg_h * Cp_kJ_kg_K * (Tout_C - Tin_C) / 3600",
+  "limitations": [
+    "Only streams with explicitly assigned nominal kg/h are included.",
+    "Rates are scaled by the current qualitative valve-opening and pump/compressor-speed factors.",
+    "Unknown streams are omitted; this is not a closed mass balance.",
+    "No composition, phase equilibrium, pressure-drop, latent-heat, LMTD, fouling, or plant-wide convergence model.",
+    "Not suitable for engineering design, plant operation, safeguarding, or regulatory use."
+  ]
+}
