@@ -2,323 +2,290 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VARNHOLT · 3D Refinery Digital Twin</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VARNHOLT · P&ID HMI Training</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#0d1117;color:#d0d7de;font:13px 'Segoe UI',Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
-button,select{font:inherit;color:inherit;cursor:pointer}
-#top{position:fixed;inset:0 0 auto 0;height:44px;z-index:30;display:flex;align-items:center;gap:6px;padding:0 10px;background:rgba(22,27,34,.92);border-bottom:1px solid #30363d;backdrop-filter:blur(6px)}
-#top .brand{font-weight:700;color:#fff;letter-spacing:.5px;margin-inline-end:10px;white-space:nowrap}
-.tab,.btn{padding:6px 14px;border:1px solid #30363d;border-radius:4px;background:#21262d}
-.tab:hover,.btn:hover{background:#30363d}
-.tab.on{background:#094771;border-color:#1f6feb;color:#fff}
-.sp{flex:1}
-#view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
-#pidWrap{position:fixed;inset:44px 0 0 0;z-index:20;background:#1e1e1e;display:none}
-#pidWrap.on{display:block}
-#pidWrap iframe{width:100%;height:100%;border:0}
-#loader{position:fixed;inset:0;z-index:50;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .4s}
-#loader.done{opacity:0;pointer-events:none}
-#bar{width:min(320px,70vw);height:6px;background:#21262d;border-radius:3px;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:#1f6feb;transition:width .2s}
-#lmsg{color:#8b949e;font-size:12px;text-align:center;padding:0 16px}
-#walk{position:fixed;inset:auto 0 0 0;z-index:40;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(22,27,34,.92);border-top:1px solid #30363d}
-body.walking #walk{display:flex}
-body.walking #top .tab{display:none}
-#walk .hint{color:#8b949e;font-size:12px}
-#walk .pad{display:flex;gap:3px;direction:ltr}
-#walk .pad button{width:34px;height:34px;border:1px solid #30363d;border-radius:4px;background:#21262d;touch-action:none}
-#walk .pad button:active{background:#094771}
-#walk .tgl.on{background:#094771;border-color:#1f6feb}
-#walk select{background:#21262d;border:1px solid #30363d;border-radius:4px;padding:6px}
-#exitWalk{background:#8b0000;border-color:#b22;color:#fff;font-weight:700}
-body.nopanels #top{display:none}
-body.nopanels #walk .hint,body.nopanels #walk .movepad{display:none}
-.movepad{display:none}
-@media(pointer:coarse){.movepad{display:flex}}
+html,body{height:100%;overflow:hidden;background:#0f141a;color:#c9d1d9;font:12px 'Segoe UI',Tahoma,Arial,sans-serif;user-select:none}
+button,select{font:inherit;color:inherit;cursor:pointer;background:#21262d;border:1px solid #30363d;border-radius:4px;padding:5px 10px}
+button:hover{background:#30363d}button.on{background:#094771;border-color:#1f6feb;color:#fff}
+#app{display:grid;grid-template-rows:auto 1fr 96px;height:100%}
+#bar{display:flex;gap:5px;align-items:center;padding:5px 8px;background:#161b22;border-bottom:1px solid #30363d;overflow-x:auto;white-space:nowrap}
+#bar .sp{flex:1}
+#main{display:grid;grid-template-columns:1fr 290px;min-height:0}
+#cv{position:relative;min-width:0;background:radial-gradient(#1f2833 1px,transparent 1.2px) 0 0/24px 24px,#0c1117;direction:ltr}
+svg{width:100%;height:100%;display:block;touch-action:none}
+#panel{background:#161b22;border-inline-start:1px solid #30363d;padding:10px;overflow-y:auto}
+#alm{background:#161b22;border-top:1px solid #30363d;overflow-y:auto;padding:4px 8px}
+.ar{display:flex;gap:8px;align-items:center;padding:2px 0;font-family:Consolas,monospace;font-size:11px}
+.ar b{color:#f85149}.ar.k b{color:#d29922}.ar.k{opacity:.7}
+#badge{padding:3px 9px;border-radius:10px;background:#21262d}#badge.a{background:#8b0000;color:#fff;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.4}}
+h3{font-size:14px;color:#fff;margin-bottom:2px}.mut{color:#8b949e}
+.row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #21262d;font-size:11px}
+.row span:last-child{font-family:Consolas,monospace;text-align:end}
+.sec{margin-top:10px;font-weight:700;color:#8b949e;font-size:10px;text-transform:uppercase}
+.ok{color:#3fb950}.tr{color:#d29922}.er{color:#f85149}
+.sh{fill:url(#gm);stroke:#8a96a3;stroke-width:1.6;filter:url(#sd)}
+.pc{fill:none;stroke:#06090d;stroke-width:7.5;stroke-linejoin:round}
+.tg,.nm,.vl,.pl{paint-order:stroke;stroke:#0c1117;stroke-width:3px;stroke-linejoin:round}
+.brand{font-weight:800;color:#fff;letter-spacing:2px;padding:0 10px;border-inline-end:1px solid #30363d;direction:ltr}.brand i{color:#58a6ff;font-style:normal}
+.kp{padding:3px 9px;border-radius:4px;background:#0d1117;border:1px solid #30363d;font-family:Consolas,monospace;color:#7ee787;direction:ltr}
+#ttl{position:absolute;left:10px;bottom:8px;font:10px Consolas,monospace;color:#6e7681;pointer-events:none;direction:ltr;border:1px solid #30363d;padding:4px 8px;background:#0d1117cc}
+.e.run .sh{stroke:#3fb950}.e.off .sh{stroke:#5b6570}.e.trip .sh{stroke:#d29922}.e.alm .sh{stroke:#f85149}
+.e.sel .sh{stroke-width:3;filter:drop-shadow(0 0 4px #58a6ff)}
+.e{cursor:pointer}.e .dim{stroke:#8a96a3;fill:none;stroke-width:1.1}
+.lv{fill:#3b82f6;opacity:.5}
+.tg{font:700 11px Consolas,monospace;fill:#e6edf3;text-anchor:middle}
+.nm{font:9px 'Segoe UI',Tahoma,sans-serif;fill:#8b949e;text-anchor:middle}
+.vl{font:10px Consolas,monospace;fill:#7ee787;text-anchor:middle}.vl.h{fill:#f85149}
+.pp{fill:none;stroke-width:3.5;opacity:.28;stroke-linejoin:round}
+.pp.on{opacity:1;stroke-dasharray:9 6;animation:fl .7s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-15}}
+.pl{font:9px Consolas,monospace;fill:#8b949e;text-anchor:middle}
+.fm{fill:#ff7b00;opacity:0}.run .fm{opacity:.9;animation:fk .4s steps(2) infinite}
+@keyframes fk{50%{opacity:.5}}
+.blk{cursor:pointer}.blk rect{fill:#161b22;stroke:#30363d;stroke-width:2}.blk:hover rect{stroke:#58a6ff}
+@media(max-width:800px){#main{grid-template-columns:1fr}#panel{position:fixed;inset:auto 0 96px 0;max-height:40%;z-index:5}}
 </style>
 </head>
 <body>
-
-<div id="top">
-  <span class="brand">VARNHOLT</span>
-  <button class="tab on" id="tab3d" data-i="t3d"></button>
-  <button class="tab" id="tabPid" data-i="tpid"></button>
-  <span class="sp"></span>
-  <button class="btn" id="btnWalk" data-i="walk"></button>
-  <button class="btn" id="btnLang">EN</button>
+<div id="app">
+ <div id="bar"></div>
+ <div id="main"><div id="cv"><svg id="svg"></svg><div id="ttl"></div></div><div id="panel"></div></div>
+ <div id="alm"></div>
 </div>
+<script>
+/* ===== i18n ===== */
+let lang='ar';try{lang=localStorage.getItem('vh-lang')||'ar'}catch(e){}
+const I={ar:{ov:'نظرة عامة',start:'تشغيل',stop:'إيقاف',open:'فتح',close:'غلق',run:'يعمل',off:'متوقف',trip:'فصل (لا تغذية)',al:'الإنذارات',ack:'إقرار',reset:'إعادة ضبط',sc:'سيناريو تدريبي…',up:'المصدر (مدخل)',dn:'المستقبِل (مخرج)',st:'التيارات',d3:'عرض في 3D',hint:'انقر على أي معدة لعرضها والتحكم بها، أو انقر عليها مرتين للتشغيل/الإيقاف',none:'لا توجد إنذارات',pick:'اختر معدة من المخطط',state:'الحالة',lvl:'المستوى',goto:'فتح الوحدة'},
+en:{ov:'Overview',start:'Start',stop:'Stop',open:'Open',close:'Close',run:'Running',off:'Stopped',trip:'Tripped (no feed)',al:'Alarms',ack:'ACK',reset:'Reset',sc:'Training scenario…',up:'Upstream (inlets)',dn:'Downstream (outlets)',st:'Streams',d3:'Show in 3D',hint:'Click equipment to inspect & operate it; double-click to start/stop',none:'No active alarms',pick:'Select equipment on the diagram',state:'State',lvl:'Level',goto:'Open unit'}};
+const T=k=>I[lang][k];
+const D={tank:['Atmospheric storage tank – buffers feed and products between units.','خزان تخزين جوي – يوازن التغذية والمنتجات بين الوحدات.'],sph:['Pressurised sphere for LPG/NGL storage.','كرة ضغط لتخزين الغاز المسال.'],drum:['Process vessel – separates vapour/liquid phases and provides surge volume.','وعاء عملية – يفصل الطور الغازي عن السائل ويوفر حجم تخزين مؤقت.'],col:['Fractionation/absorption column – separates components by volatility on trays.','عمود تجزئة/امتصاص – يفصل المكونات حسب التطاير على الصواني.'],rx:['Fixed-bed catalytic reactor – converts sulfur compounds with hydrogen.','مفاعل حفاز بطبقة ثابتة – يحوّل مركبات الكبريت بوجود الهيدروجين.'],furn:['Fired heater – raises feed temperature; trips on low feed flow or loss of fuel gas.','فرن تسخين – يرفع حرارة التغذية؛ يفصل عند انخفاض التغذية أو فقدان غاز الوقود.'],hx:['Shell & tube exchanger – recovers heat or cools/condenses with cooling water.','مبادل حراري – يسترجع الحرارة أو يبرّد/يكثّف بماء التبريد.'],ac:['Air-cooled exchanger – cools process stream using fans.','مبرّد هوائي – يبرّد التيار بمراوح الهواء.'],pump:['Centrifugal pump – adds pressure to move liquid. Stopping it stops everything downstream.','مضخة طرد مركزي – ترفع الضغط لنقل السائل. إيقافها يوقف كل ما بعدها.'],comp:['Compressor – raises gas pressure (recycle, fuel gas, air).','ضاغط – يرفع ضغط الغاز (إعادة تدوير، وقود، هواء).'],valve:['Block valve – isolates a line.','صمام عزل – يعزل الخط.'],cv:['Control valve – regulates flow.','صمام تحكم – ينظم التدفق.'],psv:['Pressure safety valve – lifts to flare when vessel pressure is too high.','صمام أمان – يفتح نحو الشعلة عند ارتفاع الضغط في الوعاء.'],tower:['Cooling tower – rejects heat from cooling water to atmosphere.','برج تبريد – يطرح حرارة ماء التبريد إلى الجو.'],boiler:['Steam boiler – produces HP steam from BFW and fuel gas.','مرجل بخار – ينتج بخاراً عالي الضغط من ماء التغذية وغاز الوقود.'],pkg:['Package unit / header / boundary.','وحدة مجمّعة / مجمّع / حد الوحدة.'],flare:['Flare stack – safely burns relief and waste gases.','مدخنة الشعلة – تحرق غازات التنفيس والنفايات بأمان.']};
 
-<canvas id="view" tabindex="0"></canvas>
+/* ===== Plant data ===== */
+const SH=[['sto','Storage & Transfer','التخزين والنقل',[40,250]],['cdu','CDU — Crude Distillation','التقطير الجوي',[330,250]],['vdu','VDU — Vacuum Distillation','التقطير الفراغي',[620,70]],['ht','Hydrotreater','المعالجة الهيدروجينية',[620,430]],['am','Amine & Sulfur Recovery','الأمين والكبريت',[910,430]],['ut','Utilities & Flare','الخدمات والشعلة',[620,250]]];
+const SZ={tank:[70,80],sph:[64,64],drum:[110,46],col:[46,190],rx:[58,100],furn:[80,90],hx:[90,36],ac:[90,36],pump:[40,40],comp:[48,40],valve:[30,24],cv:[30,40],psv:[28,34],tower:[80,80],boiler:[84,64],pkg:[90,64],flare:[36,120]};
+// [unit,tag,type,name,x,y,opts]  opts: s=source l=level% t=[T,hi] p=[bar,hi] psv=parent
+const EQ=[
+['sto','PL-001','pkg','Crude Receipt (Jetty)',20,240,{s:1}],['sto','TK-6001','tank','Crude Tank A',170,120,{l:75}],['sto','TK-6002','tank','Crude Tank B',170,330,{l:65}],['sto','P-6001','pump','Crude Transfer Pump',300,250,{}],
+['sto','TK-6010','tank','Naphtha Tank',460,20,{l:40}],['sto','TK-6014','tank','Kerosene Tank',460,130,{l:45}],['sto','TK-6012','tank','Diesel Tank',460,240,{l:50}],['sto','TK-6015','tank','VGO Tank',460,350,{l:50}],['sto','TK-6013','tank','Fuel Oil Tank',460,460,{l:55}],['sto','SPH-001','sph','LPG/NGL Sphere',700,20,{l:30}],
+['sto','P-6010','pump','Naphtha Export Pump',600,40,{}],['sto','P-6011','pump','Kerosene Export Pump',600,150,{}],['sto','P-6012','pump','Diesel Export Pump',600,260,{}],['sto','P-6013','pump','VGO Export Pump',600,370,{}],['sto','P-6014','pump','Fuel Oil Export Pump',600,480,{}],['sto','P-6015','pump','LPG Export Pump',800,40,{}],['sto','EXP-001','pkg','Export Header',880,250,{}],
+['cdu','P-1001','pump','Crude Charge Pump',60,200,{}],['cdu','FV-1001','cv','Crude Flow Control Valve',140,194,{}],['cdu','E-1001','hx','Crude / Bottoms Preheat Exchanger',200,198,{t:[180,230]}],['cdu','F-1001','furn','Crude Heater Furnace',360,150,{t:[360,400]}],
+['cdu','T-1001','col','Crude Distillation Column',520,40,{t:[355,390],p:[1.8,2.4]}],['cdu','E-1003','hx','Overhead Condenser',620,30,{t:[50,70]}],['cdu','V-1001','drum','Overhead Receiver',760,25,{l:50,t:[45,60],p:[1.5,2.0]}],['cdu','K-1001','comp','Fuel Gas Compressor',930,28,{p:[8,10]}],
+['cdu','P-1002','pump','Reflux / Naphtha Pump',770,120,{}],['cdu','P-1003','pump','Kerosene Pump',640,100,{}],['cdu','P-1004','pump','Diesel Pump',640,153,{}],['cdu','P-1005','pump','Atm. Bottoms Pump',525,280,{}],['cdu','PSV-1001','psv','Receiver Relief Valve',835,110,{psv:'V-1001'}],
+['vdu','F-1002','furn','VDU Heater',80,170,{t:[400,430]}],['vdu','T-1002','col','Vacuum Column',260,40,{t:[390,420],p:[0.05,0.15]}],['vdu','E-1010','ac','Vacuum Overhead Cooler',350,30,{t:[60,80]}],['vdu','EJ-001','pkg','Steam Ejector System',470,20,{}],['vdu','V-1005','drum','Vacuum Slop Drum',610,25,{l:40}],['vdu','P-1011','pump','Slop Pump',640,110,{}],
+['vdu','P-1006','pump','VGO Pump',330,100,{}],['vdu','P-1007','pump','Vacuum Residue Pump',265,280,{}],['vdu','E-1011','hx','Residue Cooler',360,262,{t:[150,200]}],
+['ht','H2-001','pkg','Hydrogen Header',10,60,{s:1}],['ht','P-2001','pump','HT Feed Pump',40,200,{}],['ht','E-2001','hx','Feed / Effluent Exchanger',120,200,{t:[300,340]}],['ht','F-2001','furn','Charge Heater',260,175,{t:[340,380]}],['ht','R-2001','rx','Hydrotreater Reactor',400,160,{t:[360,400],p:[45,52]}],
+['ht','AC-2001','ac','Effluent Air Cooler',240,40,{t:[55,75]}],['ht','V-2001','drum','HP Separator',380,40,{l:50,p:[42,50]}],['ht','K-2001','comp','H2 Recycle Compressor',530,43,{p:[48,55]}],['ht','V-2002','drum','LP Separator',620,150,{l:50,p:[8,12]}],['ht','P-2002','pump','HT Product Pump',660,240,{}],
+['am','T-3001','col','Amine Absorber',140,40,{p:[7.5,9]}],['am','E-3001','hx','Lean / Rich Exchanger',240,270,{t:[100,130]}],['am','T-3003','col','Amine Regenerator',440,40,{t:[120,135],p:[1.8,2.4]}],['am','E-3004','hx','Regen. Overhead Condenser',520,30,{t:[50,65]}],['am','V-3001','drum','Acid Gas Drum',620,25,{l:50}],
+['am','SRU-001','pkg','Sulfur Recovery Unit',790,20,{}],['am','E-3003','hx','Regen. Reboiler',520,170,{t:[125,140]}],['am','E-3002','hx','Lean Amine Cooler',230,342,{t:[45,60]}],['am','P-3001','pump','Amine Circulation Pump',60,340,{s:1}],
+['ut','P-5001','pump','Boiler Feed Water Pump',40,250,{s:1}],['ut','U-5001','boiler','Steam Boiler',170,230,{}],['ut','STM-001','pkg','HP Steam Header',330,200,{}],['ut','FG-001','pkg','Fuel Gas Header',170,40,{s:1}],
+['ut','U-5002','tower','Cooling Tower',480,300,{s:1}],['ut','P-5002','pump','Cooling Water Pump',610,320,{}],['ut','CWH-001','pkg','CW Supply Header',700,300,{}],
+['ut','U-5003','comp','Instrument Air Compressor',60,440,{s:1}],['ut','V-5001','drum','Air Receiver',160,440,{}],['ut','U-5004','pkg','Nitrogen Generator',330,430,{s:1}],
+['ut','V-1004','drum','Flare KO Drum',700,100,{l:20}],['ut','U-7001','flare','Flare Stack',880,50,{}],['ut','U-7002','pkg','Wastewater Treatment',700,200,{}]];
+// [from[:port], to[:port], medium, label, kg/h]   (unknown names = off-plot boundary)
+const PP=[
+['PL-001','TK-6001','crude','Crude receipt',52000],['PL-001','TK-6002','crude'],['TK-6001','P-6001','crude'],['TK-6002','P-6001','crude'],['P-6001','P-1001','crude','Crude to CDU',50000],
+['TK-6010','P-6010','hc'],['TK-6014','P-6011','hc'],['TK-6012','P-6012','hc'],['TK-6015','P-6013','hc'],['TK-6013','P-6014','resid'],['SPH-001','P-6015','gas'],
+['P-6010','EXP-001','hc'],['P-6011','EXP-001','hc'],['P-6012','EXP-001','hc'],['P-6013','EXP-001','hc'],['P-6014','EXP-001','resid'],['P-6015','EXP-001','gas'],['EXP-001:R','Export','hc','Products export'],
+['P-1001','FV-1001','crude'],['FV-1001','E-1001','crude'],['E-1001','F-1001','crude','Preheated crude'],['F-1001','T-1001:L.7','crude','Hot crude',50000],
+['T-1001:R.04','E-1003','gas','Overhead vapour',14500],['E-1003','V-1001','hc'],['V-1001:R','K-1001','gas','Off-gas',500],['K-1001:R','SPH-001','gas','NGL',500],
+['V-1001:B.25','P-1002:T','hc'],['P-1002:R','T-1001:R.24','hc','Reflux',6000],['P-1002:R','TK-6010','hc','Naphtha',8000],
+['T-1001:R.42','P-1003','hc','Kerosene'],['P-1003:R','TK-6014','hc','Kerosene',6000],['T-1001:R.7','P-1004','hc','Diesel'],['P-1004:R','P-2001','hc','Diesel to HT',12000],
+['T-1001:B','P-1005:T','resid','Atm. residue',23500],['P-1005:R','E-1001:B.25','resid'],['E-1001:B.75','F-1002:L','resid','To VDU',23500],
+['V-1001:B.85','PSV-1001:T','gas'],['PSV-1001:R','V-1004:L','flare','Relief'],
+['F-1002:R','T-1002:L.7','resid','Heated feed',23500],['T-1002:R.04','E-1010','gas','Vac. overhead',600],['E-1010','EJ-001','gas'],['EJ-001','V-1005','gas'],['V-1005:B.5','P-1011:T','hc'],['P-1011:R','Slop Tank','hc','Slops',100],['V-1005:R','V-1004:L','flare','Vac. off-gas'],
+['T-1002:R.42','P-1006','hc'],['P-1006:R','TK-6015','hc','VGO',12000],['T-1002:B','P-1007:T','resid'],['P-1007:R','E-1011','resid'],['E-1011:R','TK-6013','resid','Vac. residue',11000],
+['P-2001','E-2001','hc','Diesel feed',12000],['H2-001','E-2001:L','h2','Makeup H2',400],['K-2001:T','E-2001:T.2','h2','Recycle H2',2000],['E-2001','F-2001','hc'],['F-2001','R-2001','hc'],
+['R-2001:B','E-2001:B.8','hc','Reactor effluent',12400],['E-2001:T.5','AC-2001:L','hc'],['AC-2001','V-2001','hc'],['V-2001:R','K-2001','h2','Recycle gas'],['V-2001:B.8','V-2002:T','hc','HP liquid',10400],
+['V-2002:R','T-3001:L.88','gas','Sour gas',300],['V-2002:B.5','P-2002:T','hc'],['P-2002:R','TK-6012','hc','HT diesel',11800],
+['T-3001:T','FG-001','gas','Sweet gas',280],['T-3001:B','E-3001','amine','Rich amine',20000],['E-3001','T-3003:L.55','amine'],['T-3003:R.04','E-3004','acid','Acid gas',900],['E-3004','V-3001','acid'],['V-3001:R','SRU-001','acid','Acid gas',300],['V-3001:B.5','U-7002:L','water','Sour water',600],
+['T-3003:R.8','E-3003:L','amine'],['E-3003:R','T-3003:R.92','amine'],['E-3003:B.75','Condensate','steam','Condensate'],['T-3003:B','E-3001:T.7','amine','Lean amine'],['E-3001:B.5','E-3002:T','amine'],['E-3002:L','P-3001:R','amine'],['P-3001:T','T-3001:L.08','amine','Lean amine',20000],
+['SRU-001:R','Sulfur Pit','sulfur','Liquid sulfur',140],['SRU-001:B','V-1004:T','flare','Tail gas'],
+['DMW','P-5001','water','DM water'],['P-5001','U-5001','water','BFW',6000],['FG-001:B','U-5001:T','fuel','Fuel gas'],['U-5001','STM-001','steam','HP steam',6000],
+['FG-001:R.15','F-1001:B','fuel','Fuel gas'],['FG-001:R.5','F-1002:B','fuel','Fuel gas'],['FG-001:R.85','F-2001:B','fuel','Fuel gas'],
+['STM-001:R.1','T-1001:L.95','steam','Strip steam',800],['STM-001:R.3','T-1002:L.95','steam','Strip steam',800],['STM-001:R.5','EJ-001:T','steam','Ejector steam',500],['STM-001:R.7','E-3003:B.25','steam','Reboiler steam',3000],
+['U-5002','P-5002','cw'],['P-5002','CWH-001','cw'],['CWH-001:R.2','E-1003:B.25','cw','CW'],['CWH-001:R.5','E-3002:B.25','cw','CW'],['CWH-001:R.8','E-3004:T.25','cw','CW'],
+['E-1003:B.75','U-5002:L.2','cw','CW return'],['E-3002:B.75','U-5002:L.5','cw','CW return'],['E-3004:T.75','U-5002:L.8','cw','CW return'],
+['U-5003','V-5001','air'],['V-5001:R','Plant Air','air','Instrument air'],['U-5004:R','Plant N2','n2','Nitrogen'],
+['V-1004','U-7001','flare','Flare gas'],['U-7002:R','Treated Water','water','Treated water']];
+const MC={crude:'#c99a3c',hc:'#4fc3f7',gas:'#ffb74d',steam:'#e6edf3',cw:'#2f81f7',h2:'#a78bfa',amine:'#2dd4bf',acid:'#f87171',resid:'#a1887f',fuel:'#e3b341',flare:'#ff5d3c',water:'#58a6ff',sulfur:'#f2cc60',air:'#8b949e',n2:'#79c0ff'};
+const AUX={fuel:1,steam:1,cw:1,air:1,n2:1};
 
-<div id="pidWrap"><iframe id="pidFrame" title="P&ID" data-src="pid.html"></iframe></div>
-
-<div id="walk">
-  <span class="hint" data-i="hint"></span>
-  <div class="pad lookpad"><button data-look="l">◀</button><button data-look="u">▲</button><button data-look="d">▼</button><button data-look="r">▶</button></div>
-  <div class="pad movepad"><button data-mv="a">⟲</button><button data-mv="f">⬆</button><button data-mv="b">⬇</button><button data-mv="d">⟳</button></div>
-  <button class="btn tgl" id="btnMouse" data-i="mouse"></button>
-  <button class="btn tgl on" id="btnPanels" data-i="panels"></button>
-  <select id="spd"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
-  <button class="btn" id="exitWalk" data-i="exit"></button>
-</div>
-
-<div id="loader">
-  <div style="font-size:15px;color:#fff;font-weight:600">VARNHOLT · 3D Digital Twin</div>
-  <div id="bar"><i></i></div>
-  <div id="lmsg" data-i="loading"></div>
-</div>
-
-<script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-
-/* ---------- CONFIG: model variants (same refinery, different quality). The first one that loads is used ---------- */
-const GLB_FILES = [
-  'refinery-meshopt-webp-q82-optimized.glb.gz',
-  'refinery-meshopt-webp-optimized.glb.gz',
-  'refinery-meshopt-webp-simplified-e005-meshopt.glb.gz'
-];
-
-/* ---------- i18n ---------- */
-const I18N = {
-  ar:{t3d:'🌐 التوأم ثلاثي الأبعاد',tpid:'⚙ مخطط P&ID',walk:'🚶 وضع المشي',exit:'خروج من وضع المشي',
-      hint:'اسحب/المس المشهد للنظر · أسهم النظر · WASD/الأسهم للحركة',mouse:'نظر بالماوس',panels:'اللوحات',
-      loading:'جارٍ تحميل النموذج…',back:'فشل التحميل: '},
-  en:{t3d:'🌐 3D Twin',tpid:'⚙ P&ID',walk:'🚶 Walk Mode',exit:'EXIT WALK MODE',
-      hint:'Drag or touch scene · look arrows · WASD/arrow keys move',mouse:'Mouse look',panels:'Panels',
-      loading:'Loading model…',back:'Failed to load: '}
-};
-let lang='ar';
-try{lang=localStorage.getItem('vh-lang')||'ar'}catch(e){}
-const T=k=>I18N[lang][k];
-function applyLang(){
-  document.documentElement.lang=lang;
-  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
-  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=T(n.dataset.i));
-  document.getElementById('btnLang').textContent=lang==='ar'?'EN':'عربي';
-  try{localStorage.setItem('vh-lang',lang)}catch(e){}
+/* ===== Model build ===== */
+const E={},UN={};SH.forEach(s=>UN[s[0]]=s);
+EQ.forEach(([u,tag,type,name,x,y,o])=>{E[tag]={u,tag,type,name,x,y,...o,on:true,ins:[],outs:[],cur:{},num:(tag.match(/\d+/)||[''])[0]};});
+const PL=PP.map(([a,b,m,lb,f],i)=>{const [at,ap]=a.split(':'),[bt,bp]=b.split(':');const p={i,a:E[at]||null,an:at,ap:ap||'R',b:E[bt]||null,bn:bt,bp:bp||'L',m,lb,f};if(p.a)p.a.outs.push(p);if(p.b)p.b.ins.push(p);return p;});
+const INIT={};Object.values(E).forEach(o=>INIT[o.tag]={on:true,l:o.l});
+let cur='ov',sel=null,alarms={},hist=[];
+const fl=p=>!!(p.a&&p.a.pass);
+const vis=p=>p.a?(p.a.pass&&(!p.b||p.b.pass)):!!(p.b&&p.b.pass);
+function solve(){
+ const all=Object.values(E);all.forEach(o=>o.pass=false);
+ for(let n=0;n<40;n++){let ch=false;
+  for(const o of all){ if(o.pass||!o.on)continue;
+   if(o.l!==undefined&&o.lv<=2)continue;
+   let ok;
+   if(o.psv)ok=E[o.psv].pass&&E[o.psv].hiP;
+   else{const m=o.ins.filter(p=>!AUX[p.m]),x=o.ins.filter(p=>AUX[p.m]);
+    ok=o.s||((m.length==0||m.some(fl))&&(x.length==0||x.some(fl)));}
+   if(ok){o.pass=true;ch=true}
+  } if(!ch)break;}
 }
-document.getElementById('btnLang').onclick=()=>{lang=lang==='ar'?'en':'ar';applyLang()};
-applyLang();
-
-/* ---------- Three.js scene (single, permanent render loop) ---------- */
-const canvas=document.getElementById('view');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9fb8d0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.1));
-const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1,2,1.2);scene.add(sun);
-const camera=new THREE.PerspectiveCamera(55,1,0.1,10000);
-const controls=new OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.dampingFactor=.08;
-const root=new THREE.Group();scene.add(root);
-const world={box:new THREE.Box3(),size:100,groundY:0,floorY:0,bounds:new THREE.Box3(),home:null};
-
-function resize(){
-  const w=innerWidth,h=innerHeight;
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+function step(dt){
+ const all=Object.values(E);
+ all.forEach(o=>{ if(o.lv===undefined&&o.l!==undefined)o.lv=o.l;
+  const rl=o.outs.filter(p=>!(p.b&&p.b.psv));
+  const inF=o.ins.some(p=>!AUX[p.m]&&vis(p)),outF=rl.some(vis);
+  if(o.l!==undefined)o.lv=Math.max(0,Math.min(100,o.lv+((inF?1:0)-(outF?1:0))*.6*dt));
+  o.blocked=o.ins.some(vis)&&rl.some(p=>!vis(p));
+  if(o.t)o.cur.t=(o.cur.t??30)+((o.pass?o.t[0]:30)-(o.cur.t??30))*Math.min(1,.15*dt)+(o.pass?(Math.random()-.5)*.003*o.t[0]:0);
+  if(o.p){const tg=!o.pass&&!o.ins.some(vis)?1:o.blocked?o.p[0]*1.6:(o.pw?o.p[0]*1.15:o.p[0]);o.cur.p=(o.cur.p??1)+(tg-(o.cur.p??1))*Math.min(1,.25*dt)+(o.pass?(Math.random()-.5)*.004*o.p[0]:0);o.hiP=o.cur.p>o.p[1];}
+ });
+  if(dt>=.2)all.forEach(o=>{const v={t:o.cur.t,p:o.cur.p,l:o.lv};o.h=o.h||{};for(const k in v)if(v[k]!==undefined&&(o[k]!==undefined||(k=='l'&&o.l!==undefined))){(o.h[k]=o.h[k]||[]).push(v[k]);if(o.h[k].length>120)o.h[k].shift()}});
+ solve();
+ all.forEach(o=>{o.pw=all.some(q=>q.psv===o.tag&&q.pass)});
+ // alarms
+ const now={};const A=(k,tag,msg)=>now[k]={tag,msg};
+ all.forEach(o=>{
+  if(o.l!==undefined){if(o.lv>90)A(o.tag+'LH',o.tag,'Level HIGH-HIGH '+o.lv.toFixed(0)+'%');if(o.lv<10)A(o.tag+'LL',o.tag,'Level LOW-LOW '+o.lv.toFixed(0)+'%')}
+  if(o.p&&o.cur.p>o.p[1])A(o.tag+'PH',o.tag,'Pressure HIGH '+o.cur.p.toFixed(1)+' bar');
+  if(o.t&&o.pass&&o.cur.t>o.t[1])A(o.tag+'TH',o.tag,'Temperature HIGH '+o.cur.t.toFixed(0)+' °C');
+  if(o.type=='furn'&&o.on&&!o.pass)A(o.tag+'TR',o.tag,'Burner TRIP – low feed / no fuel gas');
+  if(o.psv&&o.pass)A(o.tag+'LF',o.tag,'PSV lifting to flare');
+ });
+ for(const k in now){if(!alarms[k]){alarms[k]={...now[k],t:new Date().toLocaleTimeString('en-GB'),ack:false,act:true}}else{alarms[k].msg=now[k].msg;alarms[k].act=true}}
+ for(const k in alarms){if(!now[k]){if(alarms[k].act){alarms[k].act=false}if(alarms[k].ack||true){if(!alarms[k].act&&alarms[k].ack)delete alarms[k]}}}
 }
-addEventListener('resize',resize);resize();
-
-/* ---------- Loading: fetch (with progress) -> gunzip -> parse ---------- */
-async function fetchBuf(url,onProg){
-  const r=await fetch(url);
-  if(!r.ok)throw new Error(url+' ('+r.status+')');
-  const total=+r.headers.get('content-length')||0;
-  const rd=r.body.getReader(),parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg(got,total)}
-  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}
-  return out.buffer;
+/* ===== Geometry ===== */
+const port=(o,s)=>{const d=s[0],f=s.length>1?parseFloat('0'+s.slice(1)):.5,[w,h]=SZ[o.type];return{d,x:o.x+(d=='L'?0:d=='R'?w:w*f),y:o.y+(d=='T'?0:d=='B'?h:h*f)}};
+const H=d=>d=='L'||d=='R';
+function route(a,b){let p=`M${a.x} ${a.y}`;
+ if(H(a.d)&&H(b.d)){const mx=a.d==b.d?(a.d=='L'?Math.min(a.x,b.x)-30:Math.max(a.x,b.x)+30):(a.x+b.x)/2;p+=`H${mx}V${b.y}H${b.x}`}
+ else if(!H(a.d)&&!H(b.d)){const my=a.d==b.d?(a.d=='T'?Math.min(a.y,b.y)-30:Math.max(a.y,b.y)+30):(a.y+b.y)/2;p+=`V${my}H${b.x}V${b.y}`}
+ else if(H(a.d))p+=`H${b.x}V${b.y}`;else p+=`V${b.y}H${b.x}`;
+ return p}
+const OUT={L:[-46,0],R:[46,0],T:[0,-46],B:[0,46]};
+function sym(o){const [w,h]=SZ[o.type],t=o.type;let s='';
+ const R=(x,y,W,Hh,r=0,c='sh')=>`<rect class="${c}" x="${x}" y="${y}" width="${W}" height="${Hh}" rx="${r}"/>`;
+ const L=(a,b,c,d)=>`<path class="dim" d="M${a} ${b}L${c} ${d}"/>`;
+ if(t=='tank')s=R(0,12,w,h-12,4)+`<ellipse class="sh" cx="${w/2}" cy="12" rx="${w/2}" ry="8"/><rect class="lv" x="3" y="${h-4}" width="${w-6}" height="0"/>`;
+ else if(t=='sph')s=`<circle class="sh" cx="32" cy="30" r="28"/><path class="dim" d="M4 30H60M20 56l-6 8M44 56l6 8"/><rect class="lv" x="6" y="58" width="52" height="0"/>`;
+ else if(t=='drum')s=R(0,0,w,h,h/2)+`<rect class="lv" x="6" y="${h-4}" width="${w-12}" height="0"/>`;
+ else if(t=='col'){s=R(0,0,w,h,10);for(let y=22;y<h-12;y+=20)s+=L(0,y,w,y);s+=`<rect class="lv" x="3" y="${h-4}" width="${w-6}" height="0"/>`}
+ else if(t=='rx')s=R(0,0,w,h,12)+`<path class="dim" d="M4 30H54M4 34H54M4 62H54M4 66H54"/>`;
+ else if(t=='furn')s=R(0,0,w,h,4)+`<path class="dim" d="M12 30l14 8 14-8 14 8 14-8M12 50l14 8 14-8 14 8 14-8"/><path class="fm" d="M26 88c-6-12 4-14 0-26 10 8 10 16 6 26zM48 88c-6-12 4-14 0-26 10 8 10 16 6 26z"/>`;
+ else if(t=='hx')s=R(0,0,w,h,4)+`<path class="dim" d="M10 10H80M10 18H80M10 26H80"/>`;
+ else if(t=='ac')s=R(0,0,w,h,2)+`<path class="dim" d="M8 6L82 30M8 30L82 6"/>`;
+ else if(t=='pump')s=`<circle class="sh" cx="20" cy="20" r="18"/><path class="dim" d="M20 6L34 26H6Z"/>`;
+ else if(t=='comp')s=`<circle class="sh" cx="24" cy="20" r="18"/><path class="dim" d="M14 8L36 14M14 32L36 26"/>`;
+ else if(t=='valve')s=`<path class="sh" d="M0 0L15 12L0 24ZM30 0L15 12L30 24Z"/>`;
+ else if(t=='cv')s=`<path class="sh" d="M0 16L15 28L0 40ZM30 16L15 28L30 40Z"/><path class="dim" d="M15 28V10"/><circle class="sh" cx="15" cy="6" r="6"/>`;
+ else if(t=='psv')s=`<path class="sh" d="M2 18L14 34L26 18Z"/><path class="dim" d="M14 18V10l-5-3 10-3-10-3 5-3"/>`;
+ else if(t=='tower')s=`<path class="sh" d="M12 80L0 24H80L68 80Z"/><circle class="dim" cx="40" cy="12" r="11"/><path class="dim" d="M32 12H48M40 4V20"/>`;
+ else if(t=='boiler')s=R(0,0,w,h,8)+`<path class="fm" d="M30 56c-8-14 6-16 0-30 14 10 14 20 8 30zM56 56c-8-14 6-16 0-30 14 10 14 20 8 30z"/>`;
+ else if(t=='flare')s=`<path class="sh" d="M18 118V40"/><path class="fm" style="transform-origin:18px 36px" d="M18 38C2 26 14 14 12 0c14 8 26 22 6 38z"/><path class="dim" d="M8 118H28"/>`;
+ else s=R(0,0,w,h,6)+`<path class="dim" d="M6 6H84V58H6Z"/>`;
+ const ty=h+11;
+ return `<g class="e" data-t="${o.tag}" transform="translate(${o.x},${o.y})">${s}<text class="tg" x="${w/2}" y="${ty}">${o.tag}</text><text class="nm" x="${w/2}" y="${ty+10}">${o.name.length>26?o.name.slice(0,25)+'…':o.name}</text><text class="vl" x="${w/2}" y="${ty+21}"></text><text class="vl" x="${w/2}" y="${ty+31}"></text><text class="vl" x="${w/2}" y="${ty+41}"></text></g>`}
+/* ===== Rendering ===== */
+const svg=document.getElementById('svg');let vb=[0,-60,1200,700],R={};
+function setVB(){svg.setAttribute('viewBox',vb.join(' '))}
+function build(){
+ R={eq:{},pp:[],ov:[]};let h='<defs><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stop-color="#202833"/><stop offset=".4" stop-color="#3b4755"/><stop offset="1" stop-color="#171d25"/></linearGradient><filter id="sd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000" flood-opacity=".6"/></filter><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#8b949e"/></marker></defs>';
+ if(cur=='ov'){
+  const lk={};PL.forEach(p=>{if(p.a&&p.b&&p.a.u!=p.b.u){const k=p.a.u+'>'+p.b.u;(lk[k]=lk[k]||[]).push(p)}});
+  Object.entries(lk).forEach(([k,ps])=>{const [a,b]=k.split('>'),A=UN[a][3],B=UN[b][3],u=ps.every(p=>AUX[p.m]||p.m=='cw'),m=(ps.find(p=>!AUX[p.m])||ps[0]).m;
+   h+=`<path class="pc" d="M${A[0]+75} ${A[1]+42}L${B[0]+75} ${B[1]+42}"/><path class="pp" id="o${R.ov.length}" d="M${A[0]+75} ${A[1]+42}L${B[0]+75} ${B[1]+42}" stroke="${MC[m]}" style="${u?'stroke-width:1.5':''}"/>`;R.ov.push(ps)});
+  SH.forEach(s=>{const [x,y]=s[3];h+=`<g class="blk" data-u="${s[0]}" transform="translate(${x},${y})"><rect width="150" height="84" rx="8"/><text class="tg" x="75" y="34" style="font-size:13px">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</text><text class="nm" x="75" y="52">${lang=='ar'?s[1].split(' — ')[0]:s[2]}</text><text class="vl" id="b${s[0]}" x="75" y="70"></text></g>`});
+ } else {
+  const on=Object.values(E).filter(o=>o.u==cur);
+  PL.forEach(p=>{const ina=p.a&&p.a.u==cur,inb=p.b&&p.b.u==cur;if(!ina&&!inb)return;
+   let d,lx,ly,lab=p.lb||'';
+   if(ina&&inb){const a=port(p.a,p.ap),b=port(p.b,p.bp);d=route(a,b);lx=(a.x+b.x)/2;ly=(a.y+b.y)/2-5}
+   else{const o=ina?p.a:p.b,pt=port(o,ina?p.ap:p.bp),v=OUT[pt.d],x2=pt.x+v[0],y2=pt.y+v[1],ot=ina?p.b:p.a,on_=ina?p.bn:p.an;
+    d=ina?`M${pt.x} ${pt.y}L${x2} ${y2}`:`M${x2} ${y2}L${pt.x} ${pt.y}`;
+    lab=(p.lb?p.lb+' ':'')+(ina?'→ ':'← ')+(ot?UN[ot.u][1].split(' ')[0]+':'+ot.tag:on_);lx=x2;ly=y2+(v[1]>0?12:v[1]<0?-4:-5);}
+   h+=`<path class="pc" d="${d}"/><path class="pp" id="p${p.i}" d="${d}" stroke="${MC[p.m]}" marker-end="${ina&&inb?'':''}"/><text class="pl" id="t${p.i}" x="${lx}" y="${ly}" data-l="${lab}"></text>`;R.pp.push(p)});
+  h+=on.map(sym).join('');
+ }
+ svg.innerHTML=h;fit();
 }
-async function gunzip(buf){
-  const u=new Uint8Array(buf,0,2);
-  if(u[0]===0x1f&&u[1]===0x8b){
-    const ds=new DecompressionStream('gzip');
-    return new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
-  }
-  return buf; // server already decompressed it
+function fit(){const os=cur=='ov'?SH.map(s=>({x:s[3][0],y:s[3][1],w:150,h:84})):Object.values(E).filter(o=>o.u==cur).map(o=>({x:o.x,y:o.y,w:SZ[o.type][0],h:SZ[o.type][1]+45}));
+ const x0=Math.min(...os.map(o=>o.x))-90,x1=Math.max(...os.map(o=>o.x+o.w))+90,y0=Math.min(...os.map(o=>o.y))-70,y1=Math.max(...os.map(o=>o.y+o.h))+50,W=svg.clientWidth||1000,Hh=svg.clientHeight||600,k=Math.max((x1-x0)/W,(y1-y0)/Hh);
+ vb=[(x0+x1)/2-W*k/2,(y0+y1)/2-Hh*k/2,W*k,Hh*k];setVB();
+ const u=cur=='ov'?null:UN[cur];document.getElementById('ttl').textContent='VARNHOLT REFINERY  |  '+(u?u[1]:'PLANT OVERVIEW')+'  |  P&ID-'+(u?u[0].toUpperCase():'OV')+'-001  |  REV A'}
+addEventListener('resize',()=>fit());
+const f0=n=>Math.round(n).toLocaleString('en-US');
+function kpi(){const a=Object.values(E),n=a.filter(o=>o.pass).length,e=id=>document.getElementById(id);if(!e('k1'))return;
+ e('k1').textContent='CRUDE '+(E['P-1001'].pass?f0(50000):0)+' kg/h';e('k2').textContent='RUN '+n+'/'+a.length;e('k3').textContent=new Date().toLocaleTimeString('en-GB')}
+function paint(){kpi();
+ if(cur=='ov'){R.ov.forEach((ps,i)=>{const e=document.getElementById('o'+i);if(e)e.classList.toggle('on',ps.some(vis))});
+  SH.forEach(s=>{const os=Object.values(E).filter(o=>o.u==s[0]),n=os.filter(o=>o.pass).length,al=Object.values(alarms).filter(a=>E[a.tag]&&E[a.tag].u==s[0]&&a.act).length;const e=document.getElementById('b'+s[0]);if(e){e.textContent=n+'/'+os.length+' ▶'+(al?'  ⚠ '+al:'');e.setAttribute('class','vl'+(al?' h':''))}});return}
+ R.pp.forEach(p=>{const e=document.getElementById('p'+p.i),t=document.getElementById('t'+p.i),on=vis(p);if(e)e.classList.toggle('on',!!on);
+  if(t){const l=t.dataset.l;t.textContent=l?(l+(p.f?(on?' '+f0(p.f)+' kg/h':' 0'):'')):''}});
+ svg.querySelectorAll('.e').forEach(g=>{const o=E[g.dataset.t];
+  const alm=Object.values(alarms).some(a=>a.tag==o.tag&&a.act);
+  g.setAttribute('class','e '+(alm?'alm ':'')+(!o.on?'off':o.pass?'run':'trip')+(sel==o.tag?' sel':''));
+  const lv=g.querySelector('.lv');if(lv&&o.lv!==undefined){const [w,h]=SZ[o.type],top=o.type=='tank'?14:o.type=='sph'?8:4,H_=(h-top-4)*o.lv/100;lv.setAttribute('y',h-4-H_);lv.setAttribute('height',H_)}
+  const v=g.querySelectorAll('.vl');let i=0;
+  const put=(txt,hi)=>{if(v[i]){v[i].textContent=txt;v[i].setAttribute('class','vl'+(hi?' h':''))}i++};
+  if(o.t)put('TI-'+o.num+' '+o.cur.t.toFixed(0)+' °C',o.pass&&o.cur.t>o.t[1]);
+  if(o.p)put('PI-'+o.num+' '+o.cur.p.toFixed(o.p[0]<1?2:1)+' bar',o.cur.p>o.p[1]);
+  if(o.lv!==undefined)put('LI-'+o.num+' '+o.lv.toFixed(0)+' %',o.lv>90||o.lv<10);
+ });
 }
-const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
-const parse=b=>new Promise((res,rej)=>loader.parse(b,'',res,rej));
-
-async function loadAll(){
-  const bar=document.querySelector('#bar i');
-  let last=null;
-  for(const f of GLB_FILES){
-    try{
-      const raw=await fetchBuf(f,(g,t)=>{bar.style.width=(t?g/t*80:40)+'%'});
-      bar.style.width='88%';
-      const buf=await gunzip(raw);bar.style.width='94%';
-      const gltf=await parse(buf);bar.style.width='100%';
-      root.add(gltf.scene);frameWorld();return;
-    }catch(e){console.warn('model failed:',f,e);last=e}
-  }
-  throw last;
+function paintAlarms(){
+ const ks=Object.keys(alarms),act=ks.filter(k=>alarms[k].act&&!alarms[k].ack).length,tot=ks.filter(k=>alarms[k].act).length;
+ const b=document.getElementById('badge');if(b){b.textContent='⚠ '+tot;b.className=act?'a':''}
+ const el=document.getElementById('alm');
+ el.innerHTML=ks.length?ks.map(k=>{const a=alarms[k];return `<div class="ar ${a.ack?'k':''}"><span>${a.t}</span><b>${a.tag}</b><span>${a.msg}${a.act?'':' (returned to normal)'}</span>${a.ack?'':`<button data-k="${k}">${T('ack')}</button>`}</div>`}).join(''):`<div class="mut">${T('none')}</div>`;
 }
-function frameWorld(){
-  world.box.setFromObject(root);
-  const s=world.box.getSize(new THREE.Vector3()),c=world.box.getCenter(new THREE.Vector3());
-  world.size=Math.max(s.x,s.y,s.z,1);world.groundY=world.box.min.y;
-  root.updateMatrixWorld(true);detectFloor();
-  camera.near=world.size/5000;camera.far=world.size*30;camera.updateProjectionMatrix();
-  const g=new THREE.GridHelper(world.size*3,60,0x667788,0x8899aa);g.position.set(c.x,world.floorY+world.size*.0003,c.z);
-  g.material.transparent=true;g.material.opacity=.35;scene.add(g);
-  camera.position.set(c.x+world.size*.8,c.y+world.size*.55,c.z+world.size*.8);
-  controls.target.copy(c);controls.minDistance=world.size*.02;controls.maxDistance=world.size*4;
-  controls.maxPolarAngle=Math.PI*.495;controls.update();
+/* ===== Panel ===== */
+function panel(){
+ const el=document.getElementById('panel'),o=E[sel];
+ if(!o){el.innerHTML=`<div class="mut">${T('pick')}</div><p class="mut" style="margin-top:10px">${T('hint')}</p>`;return}
+ const isV=o.type=='valve'||o.type=='cv',st=!o.on?'off':o.pass?'run':'trip',cl={run:'ok',off:'mut',trip:'tr'}[st];
+ const name=(p,x)=>x?(UN[x.u][1].split(' ')[0]+':'+x.tag):p;
+ const li=(ps,side)=>ps.map(p=>`<div class="row"><span>${side=='a'?name(p.an,p.a):name(p.bn,p.b)}</span><span>${p.lb||p.m}${p.f?' · '+(vis(p)?f0(p.f):0):''}</span></div>`).join('')||'<div class="mut">—</div>';
+ el.innerHTML=`<h3>${o.tag}</h3><div class="mut">${o.name}</div><p style="margin:8px 0">${D[o.type][lang=='ar'?1:0]}</p>
+ <div class="row"><span>${T('state')}</span><span class="${cl}">${T(st)}</span></div>
+ ${o.t?`<div class="row"><span>TI-${o.num}</span><span>${o.cur.t.toFixed(1)} °C</span></div>`:''}${o.p?`<div class="row"><span>PI-${o.num}</span><span>${o.cur.p.toFixed(2)} bar</span></div>`:''}${o.lv!==undefined?`<div class="row"><span>${T('lvl')}</span><span>${o.lv.toFixed(0)} %</span></div>`:''}
+ <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button id="bt" class="${o.on?'':'on'}">${o.on?(isV?T('close'):T('stop')):(isV?T('open'):T('start'))}</button><button id="b3">${T('d3')}</button><button id="bg">${T('goto')}</button></div>
+ <div class="sec">TREND &nbsp;<span style="color:#f0883e">TI</span> <span style="color:#58a6ff">PI</span> <span style="color:#3fb950">LI</span></div><svg id="tr" viewBox="0 0 240 60" style="width:100%;height:70px;background:#0d1117;border:1px solid #30363d;border-radius:4px"></svg><div class="sec">${T('up')}</div>${li(o.ins,'a')}<div class="sec">${T('dn')}</div>${li(o.outs,'b')}`;
+trend();document.getElementById('bt').onclick=()=>{o.on=!o.on;tick(0);panel()};
+ document.getElementById('b3').onclick=()=>parent.postMessage({type:'show3d',tag:o.tag},'*');
+ document.getElementById('bg').onclick=()=>go(o.u);
 }
-
-/* ---------- Plant floor & walk bounds ---------- */
-function detectFloor(){
-  // plant floor = the largest flat, wide mesh (ground slab); its top surface is the walking level
-  const W=world.box.max.x-world.box.min.x,D=world.box.max.z-world.box.min.z,b=new THREE.Box3();
-  let best=null,area=0;
-  root.traverse(o=>{
-    if(!o.isMesh)return;b.setFromObject(o);
-    const dx=b.max.x-b.min.x,dz=b.max.z-b.min.z,dy=b.max.y-b.min.y;
-    if(dx>=.35*W&&dz>=.35*D&&dy<=.03*world.size&&dx*dz>area){area=dx*dz;best=b.clone()}
-  });
-  world.floorY=best?best.max.y:world.box.min.y;
-  world.bounds=(best||world.box).clone();
-  const m=world.size*.01;
-  world.bounds.min.x+=m;world.bounds.max.x-=m;world.bounds.min.z+=m;world.bounds.max.z-=m;
+/* ===== Bar / nav ===== */
+const SCN=[['P-1001 trip',['P-1001']],['Cooling water loss (P-5002)',['P-5002']],['Boiler trip (U-5001)',['U-5001']],['Block V-1001 gas outlet (K-1001 off) → PSV',['K-1001']],['Diesel export pump trip (P-6012)',['P-6012']],['Fuel gas loss (FG-001)',['FG-001']]];
+function bar(){
+ document.getElementById('bar').innerHTML=`<span class="brand">VARNHOLT<i>·</i>HMI</span><button data-u="ov" class="${cur=='ov'?'on':''}">${T('ov')}</button>`+SH.map(s=>`<button data-u="${s[0]}" class="${cur==s[0]?'on':''}">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</button>`).join('')+`<span class="sp"></span><span class="kp" id="k1"></span><span class="kp" id="k2"></span><span class="kp" id="k3"></span><span id="badge"></span><select id="sc"><option value="">${T('sc')}</option>${SCN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select><button id="rs">${T('reset')}</button><button id="lg">${lang=='ar'?'EN':'عربي'}</button>`;
+ document.getElementById('sc').onchange=e=>{if(e.target.value!=='')SCN[e.target.value][1].forEach(t=>E[t].on=false);e.target.value='';tick(0)};
+ document.getElementById('rs').onclick=()=>{Object.values(E).forEach(o=>{o.on=true;o.lv=INIT[o.tag].l;o.cur={}});alarms={};tick(0)};
+ document.getElementById('lg').onclick=()=>{lang=lang=='ar'?'en':'ar';try{localStorage.setItem('vh-lang',lang)}catch(e){}ui()};
 }
-const rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0),rcO=new THREE.Vector3();
-function sampleFloor(fromY){
-  // ray from just above the feet: finds the surface under us (floor, platform, ramp) without climbing roofs
-  rcO.set(camera.position.x,fromY+eye()*.5,camera.position.z);
-  rc.set(rcO,DOWN);rc.far=eye()*4;
-  const hit=rc.intersectObject(root,true)[0];
-  return hit?Math.max(hit.point.y,world.floorY):world.floorY;
-}
-
-/* ---------- Walk mode ---------- */
-const walk={floor:0,timer:0,on:false,yaw:0,pitch:0,keys:new Set(),held:new Set(),mult:1,mouseLook:false,saved:null,drag:null};
-const eye=()=>Math.min(Math.max(world.size/450,.4),3);
-function enterWalk(){
-  if(walk.on)return;
-  walk.saved={pos:camera.position.clone(),target:controls.target.clone()};
-  const d=new THREE.Vector3();camera.getWorldDirection(d);
-  walk.yaw=Math.atan2(-d.x,-d.z);walk.pitch=0;
-  const bb=world.bounds,bs=bb.getSize(new THREE.Vector3());
-  camera.position.set(bb.max.x-bs.x*.12,world.floorY+eye(),bb.max.z-bs.z*.12);
-  walk.yaw=Math.atan2(-(bb.min.x+bs.x/2-camera.position.x),-(bb.min.z+bs.z/2-camera.position.z));
-  walk.floor=sampleFloor(world.floorY);walk.timer=0;
-  camera.position.y=walk.floor+eye();
-  camera.rotation.order='YXZ';
-  controls.enabled=false;walk.on=true;
-  document.body.classList.add('walking');
-  document.getElementById('pidWrap').classList.remove('on');
-  canvas.focus();
-}
-function exitWalk(){
-  if(!walk.on)return;
-  walk.on=false;walk.keys.clear();walk.held.clear();walk.drag=null;walk.mouseLook=false;
-  if(document.pointerLockElement)document.exitPointerLock();
-  document.getElementById('btnMouse').classList.remove('on');
-  document.body.classList.remove('walking','nopanels');
-  document.getElementById('btnPanels').classList.add('on');
-  camera.rotation.order='XYZ';
-  camera.position.copy(walk.saved.pos);
-  controls.target.copy(walk.saved.target);
-  controls.enabled=true;controls.update();
-  setTab('3d');
-}
-function applyWalk(dt){
-  const sp=world.size*.02*walk.mult,k=walk.keys,h=walk.held;
-  const f=(k.has('KeyW')||k.has('ArrowUp')||h.has('f'))-(k.has('KeyS')||k.has('ArrowDown')||h.has('b'));
-  const r=(k.has('KeyD')||k.has('ArrowRight'))-(k.has('KeyA')||k.has('ArrowLeft'));
-  const turn=(h.has('ll')?1:0)-(h.has('lr')?1:0)+(h.has('a')?1:0)-(h.has('d')?1:0);
-  walk.yaw+=turn*1.4*dt;
-  if(h.has('lu'))walk.pitch+=1.2*dt;
-  if(h.has('ld'))walk.pitch-=1.2*dt;
-  walk.pitch=Math.max(-1.4,Math.min(1.4,walk.pitch));
-  const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
-  camera.position.x+=(-sy*f+cy*r)*sp*dt;
-  camera.position.z+=(-cy*f-sy*r)*sp*dt;
-  const bb=world.bounds;
-  camera.position.x=Math.min(Math.max(camera.position.x,bb.min.x),bb.max.x);
-  camera.position.z=Math.min(Math.max(camera.position.z,bb.min.z),bb.max.z);
-  walk.timer+=dt;
-  if(walk.timer>.08){walk.timer=0;walk.floor=sampleFloor(camera.position.y-eye())}
-  camera.position.y+=(walk.floor+eye()-camera.position.y)*Math.min(1,dt*10);
-  camera.rotation.set(walk.pitch,walk.yaw,0);
-}
-addEventListener('keydown',e=>{
-  if(!walk.on||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
-  if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
-  walk.keys.add(e.code);
-});
-addEventListener('keyup',e=>walk.keys.delete(e.code));
-addEventListener('blur',()=>{walk.keys.clear();walk.held.clear()});
-// drag / touch look
-canvas.addEventListener('pointerdown',e=>{
-  if(!walk.on)return;
-  if(walk.mouseLook&&e.pointerType==='mouse'){canvas.requestPointerLock?.();return}
-  walk.drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove',e=>{
-  if(!walk.on)return;
-  if(document.pointerLockElement===canvas){walk.yaw-=e.movementX*.0025;walk.pitch-=e.movementY*.0025;return}
-  if(!walk.drag)return;
-  walk.yaw-=(e.clientX-walk.drag.x)*.004;walk.pitch-=(e.clientY-walk.drag.y)*.004;
-  walk.drag={x:e.clientX,y:e.clientY};
-});
-const endDrag=()=>{walk.drag=null};
-canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
-// Esc releases pointer lock -> only turn the toggle off; nothing else stops
-document.addEventListener('pointerlockchange',()=>{
-  if(!document.pointerLockElement&&walk.mouseLook){walk.mouseLook=false;document.getElementById('btnMouse').classList.remove('on')}
-});
-// on-screen hold buttons
-document.querySelectorAll('#walk [data-look],#walk [data-mv]').forEach(b=>{
-  const id=b.dataset.look?'l'+b.dataset.look:b.dataset.mv;
-  const on=e=>{e.preventDefault();walk.held.add(id)},off=()=>walk.held.delete(id);
-  b.addEventListener('pointerdown',on);
-  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));
-});
-document.getElementById('btnMouse').onclick=e=>{
-  walk.mouseLook=!walk.mouseLook;e.currentTarget.classList.toggle('on',walk.mouseLook);
-  if(!walk.mouseLook&&document.pointerLockElement)document.exitPointerLock();
-};
-document.getElementById('btnPanels').onclick=e=>{
-  document.body.classList.toggle('nopanels');
-  e.currentTarget.classList.toggle('on',!document.body.classList.contains('nopanels'));
-};
-document.getElementById('spd').onchange=e=>walk.mult=+e.target.value;
-document.getElementById('btnWalk').onclick=()=>{setTab('3d');enterWalk()};
-document.getElementById('exitWalk').onclick=exitWalk;
-
-/* ---------- Tabs: 3D is primary, P&ID is secondary ---------- */
-function setTab(t){
-  const pid=t==='pid';
-  document.getElementById('tab3d').classList.toggle('on',!pid);
-  document.getElementById('tabPid').classList.toggle('on',pid);
-  const w=document.getElementById('pidWrap'),fr=document.getElementById('pidFrame');
-  if(pid){if(!fr.src)fr.src=fr.dataset.src;if(walk.on)exitWalk()}
-  w.classList.toggle('on',pid);
-}
-document.getElementById('tab3d').onclick=()=>setTab('3d');
-document.getElementById('tabPid').onclick=()=>setTab('pid');
-addEventListener('message',e=>{if(e.data&&e.data.type==='show3d')setTab('3d')});
-
-/* ---------- Main loop: never cancelled, so nothing can "freeze" ---------- */
-const clock=new THREE.Clock();
-renderer.setAnimationLoop(()=>{
-  const dt=Math.min(clock.getDelta(),.1);
-  if(walk.on)applyWalk(dt);else controls.update();
-  renderer.render(scene,camera);
-});
-
-loadAll().then(()=>document.getElementById('loader').classList.add('done'))
-  .catch(err=>{console.error(err);document.getElementById('lmsg').textContent=T('back')+err.message;document.getElementById('lmsg').style.color='#f85149'});
+function go(u){cur=u;sel=null;bar();build();panel();paint();paintAlarms()}
+function ui(){document.documentElement.lang=lang;document.documentElement.dir=lang=='ar'?'rtl':'ltr';go(cur)}
+/* ===== Interaction ===== */
+svg.addEventListener('click',e=>{const g=e.target.closest('.e'),b=e.target.closest('.blk');
+ if(b){go(b.dataset.u);return}
+ sel=g?g.dataset.t:null;panel();paint()});
+svg.addEventListener('dblclick',e=>{const g=e.target.closest('.e');if(g){const o=E[g.dataset.t];o.on=!o.on;tick(0);panel()}});
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)go(b.dataset.u)});
+document.getElementById('alm').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){alarms[k].ack=true;paintAlarms()}});
+let drag=null;
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.e,.blk'))return;drag={x:e.clientX,y:e.clientY};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const k=vb[2]/svg.clientWidth;vb[0]-=(e.clientX-drag.x)*k;vb[1]-=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};setVB()});
+svg.addEventListener('pointerup',()=>drag=null);
+svg.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89,r=svg.getBoundingClientRect(),mx=vb[0]+(e.clientX-r.left)/r.width*vb[2],my=vb[1]+(e.clientY-r.top)/r.height*vb[3];vb=[mx-(mx-vb[0])*f,my-(my-vb[1])*f,vb[2]*f,vb[3]*f];setVB()},{passive:false});
+/* ===== Loop ===== */
+function trend(){const o=E[sel],el=document.getElementById('tr');if(!el||!o||!o.h)return;const C={t:'#f0883e',p:'#58a6ff',l:'#3fb950'};let h='';for(const k in o.h){const a=o.h[k];if(a.length<2)continue;const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1;h+=`<polyline fill="none" stroke="${C[k]}" stroke-width="1.6" points="${a.map((v,i)=>(i/119*240).toFixed(1)+','+(56-(v-mn)/r*50).toFixed(1)).join(' ')}"/>`}el.innerHTML=h}
+function tick(dt){if(dt>0)step(dt);else{solve();step(.0001)}paint();paintAlarms();trend();if(sel&&E[sel]&&dt>0&&(tick.n=(tick.n||0)+1)%8==0)panel()}
+Object.values(E).forEach(o=>{if(o.l!==undefined)o.lv=o.l});
+solve();for(let i=0;i<80;i++)step(1);alarms={};ui();
+setInterval(()=>tick(.25),250);
 </script>
 </body>
 </html>
