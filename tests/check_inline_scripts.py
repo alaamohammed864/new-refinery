@@ -68,6 +68,17 @@ def main() -> None:
         if required not in pid_html:
             raise SystemExit(f"Missing line/signal register marker: {required}")
     print("PASS line and signal register: derived row IDs, missing-spec labels and four conceptual loop relationships")
+    instrument_index = json.loads((ROOT / "data/instrument-index.json").read_text(encoding="utf-8"))
+    instrument_tags = {item["tag"] for item in instrument_index["records"]}
+    if instrument_tags != EXPECTED or instrument_index.get("scope") != "training-controller-instrument-index":
+        raise SystemExit(f"Unexpected instrument index: {sorted(instrument_tags)}")
+    for item in instrument_index["records"]:
+        if item.get("range") != "Not provided" or item.get("ioChannel") != "Not assigned" or item.get("controlSystem") != "Not mapped to PLC/DCS":
+            raise SystemExit(f"Unverified I/O assumptions must remain unset: {item['tag']}")
+    for required in ("Instrument Index", "I/O Register", "data-instrument-index", "Not assigned", "Not mapped"):
+        if required not in pid_html and required not in json.dumps(instrument_index):
+            raise SystemExit(f"Missing instrument index / I/O register marker: {required}")
+    print("PASS instrument index and I/O register: four known loops, no invented ranges or physical I/O assignments")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
