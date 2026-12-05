@@ -70,3 +70,14 @@ The bilingual LINE / SIGNALS register is generated from the existing conceptual 
 The model does not provide approved line numbers, pipe NPS/diameter, material specification, schedule, pressure class, corrosion allowance, insulation/tracing, design conditions, or piping class. The register therefore displays “Not provided” for specification and a dash where a nominal flow is absent; it does not infer or generate engineering design values.
 
 The Instrument Signals tab lists only the four controller relationships already present in the training model (FIC-1001, LIC-1001, PIC-1001 and TIC-1001). The dashed sample is a legend cue, not a physical signal route on the P&ID. No cable schedule, I/O list, JB allocation, loop wiring, protocol, PLC/DCS mapping, or field-instrument installation data is available. All relationships remain conceptual training logic, not verified instrumentation design.
+
+
+## Instrument index and I/O register
+
+The P&ID register window now includes an Instrument Index and an I/O Register view. The index covers only the four controller tags already implemented in the training model: FIC-1001, LIC-1001, PIC-1001 and TIC-1001. It identifies the modeled PV source and variable, engineering unit, controller function, and the existing conceptual output target.
+
+The FIC-1001 PV is derived from the simulated FV-1001 valve opening using the existing 50,000 kg/h nominal crude-charge value. It is not measured by a separately tagged flow transmitter. LIC-1001, PIC-1001 and TIC-1001 use the corresponding simulated V-1001 level/pressure and F-1001 temperature state variables.
+
+The I/O Register shows each controller's conceptual input and output rows. Physical signal types, calibrated ranges, alarm/trip setpoints, channel addresses, cable numbers, junction boxes, marshalling details, PLC/DCS allocation, and communication protocols were not supplied. These fields remain explicitly unassigned or not provided. No 4–20 mA, DI/DO, RTD, thermocouple, HART, fieldbus, or other physical implementation is inferred.
+
+`data/instrument-index.json` is the machine-readable training index. It is not an issued instrument index, instrument datasheet register, loop folder, or approved I/O list. Engineering completion requires the approved P&IDs, instrument datasheets, control narratives, I/O database, loop diagrams, cable schedules, and project control-system architecture.
