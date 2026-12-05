@@ -212,7 +212,8 @@ function renderRegister(mode='lines'){
   ['lines',ar?'قائمة الخطوط':'Line List'],
   ['signals',ar?'علاقات الإشارات':'Signal Relationships'],
   ['index',ar?'فهرس الأجهزة':'Instrument Index'],
-  ['io',ar?'سجل I/O':'I/O Register']
+  ['io',ar?'سجل I/O':'I/O Register'],
+  ['equipment',ar?'سجل المعدات':'Equipment Register']
  ];
  const tabHtml='<div class="regtabs">'+tabs.map(t=>'<button data-reg="'+t[0]+'" class="'+(mode===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>';
  const instruments=[
@@ -238,8 +239,14 @@ function renderRegister(mode='lines'){
   body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Instrument tag</th><th>Service / function</th><th>Measured variable</th><th>PV source</th><th>Unit</th><th>Range</th></tr></thead><tbody>';
   body+=instruments.map(x=>'<tr><td><b>'+x.tag+'</b></td><td>'+x.service+'<br><small>'+x.kind+'</small></td><td>'+x.pv+'</td><td><span class="reglink" data-focus="'+x.source+'">'+x.source+'</span></td><td>'+x.pvUnit+'</td><td>'+x.range+'</td></tr>').join('');
   body+='</tbody></table></div><p class="regnote">'+(ar?'هذا فهرس لحلقات التحكم الأربع الموجودة في المحاكاة فقط. لا توجد وسوم مستقلة لأجهزة الإرسال الميدانية أو Datasheets أو مجالات معايرة معتمدة.':'This index covers only the four controller loops currently present in the simulation. Separate field-transmitter tags, datasheets and calibrated ranges were not supplied.')+'</p>';
+ }else if(mode==='equipment'){
+  const typeName={tank:ar?'خزان':'Tank',sph:ar?'خزان كروي':'Sphere',drum:ar?'وعاء':'Vessel',col:ar?'عمود':'Column',rx:ar?'مفاعل':'Reactor',furn:ar?'فرن':'Fired heater',hx:ar?'مبادل حراري':'Heat exchanger',ac:ar?'مبرد هوائي':'Air cooler',pump:ar?'مضخة':'Pump',comp:ar?'ضاغط':'Compressor',valve:ar?'صمام':'Valve',cv:ar?'صمام تحكم':'Control valve',psv:ar?'صمام أمان':'PSV',tower:ar?'برج تبريد':'Cooling tower',boiler:ar?'مرجل':'Boiler',pkg:ar?'وحدة/مجمّع':'Package / Header',flare:ar?'شعلة':'Flare'};
+  const process=o=>{const a=[];if(o.t&&Number.isFinite(o.cur.t))a.push('T '+o.cur.t.toFixed(1)+' °C');if(o.p&&Number.isFinite(o.cur.p))a.push('P '+o.cur.p.toFixed(2)+' bar');if(o.l!==undefined&&Number.isFinite(o.lv))a.push('L '+o.lv.toFixed(1)+' %');return a.length?a.join(' · '):(ar?'لا توجد قيمة تشغيلية معرفة':'No process variable defined')};
+  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Equipment tag</th><th>Equipment / service</th><th>Unit</th><th>Type</th><th>Simulated process values</th><th>Connected streams</th><th>Design pressure</th><th>Design temperature</th><th>Material / code</th><th>Vendor / datasheet</th></tr></thead><tbody>';
+  body+=Object.values(E).map(o=>'<tr><td><b><span class="reglink" data-focus="'+o.tag+'">'+o.tag+'</span></b></td><td>'+o.name+'</td><td>'+o.u.toUpperCase()+'</td><td>'+(typeName[o.type]||o.type)+'</td><td>'+process(o)+'</td><td>'+(o.ins.length+' IN / '+o.outs.length+' OUT')+'</td><td>Not provided</td><td>Not provided</td><td>Not provided</td><td>Not provided</td></tr>').join('');
+  body+='</tbody></table></div><p class="regnote">'+(ar?'القيم التشغيلية المعروضة محاكاة تعليمية وليست ضغوط أو درجات حرارة تصميمية. بيانات MAWP، الكود، المواد، السماكات، الأبعاد، الأوزان، بيانات المحركات والمنحنيات وبيانات المصنع غير متوفرة؛ لذلك تظهر كـ Not provided دون تخمين.':'Displayed process values are simulated training values, not mechanical design ratings. MAWP, design code, materials, thicknesses, dimensions, weights, motor data, curves and vendor information were not supplied and are explicitly left as Not provided.')+'</p>';
  }else{
-  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Controller</th><th>Direction</th><th>Variable / destination</th><th>Signal implementation</th><th>I/O channel</th><th>PLC / DCS</th></tr></thead><tbody>';
+  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Controller</th><th>Direction</th><th>Variable / destination</th><th>Signal implementation</th><th>I/O channel</th><th>PLC / DCS</th></tr></thead><tbody>'
   body+=instruments.map(x=>'<tr><td>'+x.tag+'</td><td>INPUT</td><td>'+x.pv+' ('+x.pvUnit+')</td><td>Simulated internal PV</td><td>Not assigned</td><td>Not mapped</td></tr><tr><td>'+x.tag+'</td><td>OUTPUT</td><td>'+x.out+' · '+x.outText+' ('+x.unit+')</td><td>Simulated internal command</td><td>Not assigned</td><td>Not mapped</td></tr>').join('');
   body+='</tbody></table></div><p class="regnote">'+(ar?'لم تُقدّم عناوين I/O أو أرقام كابلات أو Junction Boxes أو أنواع إشارات فعلية (4–20 mA / DI / DO / RTD وغيرها). لذلك لا يتم افتراض أي قناة أو بروتوكول.':'No I/O addresses, cable numbers, junction boxes or physical signal types (4–20 mA / DI / DO / RTD, etc.) were provided. No channel or protocol is assumed.')+'</p>';
  }
