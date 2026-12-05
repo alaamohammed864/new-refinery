@@ -91,6 +91,18 @@ def main() -> None:
         if required not in pid_html:
             raise SystemExit(f"Missing equipment register UI marker: {required}")
     print(f"PASS equipment register: {len(equipment_tags)} tags, simulated values separated from missing design data")
+    rotating = json.loads((ROOT / "data/rotating-equipment-performance.json").read_text(encoding="utf-8"))
+    rotating_tags = {item["tag"] for item in rotating["records"]}
+    if len(rotating_tags) != 23 or rotating.get("scope") != "conceptual-rotating-equipment-simulation":
+        raise SystemExit(f"Unexpected rotating equipment register: {len(rotating_tags)} tags")
+    for item in rotating["records"]:
+        for field in ("ratedFlow", "ratedHead", "ratedPressureRatio", "ratedSpeed", "motorPower", "efficiency", "vendorCurveOrMap"):
+            if item.get(field) != "Not provided":
+                raise SystemExit(f"Unverified rotating-equipment rating must remain unset: {item['tag']} {field}")
+    for required in ("Pump & Compressor Performance", "mode==='rotating'", "data-speed-tag", "Not provided", "NPSHr"):
+        if required not in pid_html:
+            raise SystemExit(f"Missing rotating-equipment register marker: {required}")
+    print(f"PASS rotating equipment register: {len(rotating_tags)} tags, no invented performance ratings")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
