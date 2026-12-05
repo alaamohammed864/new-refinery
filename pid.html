@@ -290,7 +290,7 @@ function panel(){
  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button id="bt" class="${o.on?'':'on'}">${o.on?(isV?T('close'):T('stop')):(isV?T('open'):T('start'))}</button><button id="b3">${T('d3')}</button><button id="bg">${T('goto')}</button></div>
  <div class="sec">TREND &nbsp;<span style="color:#f0883e">TI</span> <span style="color:#58a6ff">PI</span> <span style="color:#3fb950">LI</span></div><svg id="tr" viewBox="0 0 240 60" style="width:100%;height:70px;background:#0d1117;border:1px solid #30363d;border-radius:4px"></svg><div class="sec">${T('up')}</div>${li(o.ins,'a')}<div class="sec">${T('dn')}</div>${li(o.outs,'b')}`;
 trend();document.getElementById('bt').onclick=()=>{o.on=!o.on;tick(0);panel()};
- document.getElementById('b3').onclick=()=>parent.postMessage({type:'show3d',tag:o.tag},'*');
+ document.getElementById('b3').onclick=()=>parent.postMessage({type:'focus3d',tag:o.tag},'*');
  document.getElementById('bg').onclick=()=>go(o.u);
 }
 /* ===== Bar / nav ===== */
