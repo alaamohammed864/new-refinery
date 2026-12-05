@@ -204,10 +204,23 @@ function step(dt){
 
 /* Conceptual line list and instrument signal register.
    ROW identifiers are display indexes only, never approved line numbers. */
+
 function renderRegister(mode='lines'){
  const el=document.getElementById('registerBox');if(!el)return;
- const ar=lang==='ar',title=ar?'سجل الخطوط وإشارات الأجهزة':'Line List & Instrument Signals';
- const tabs='<div class="regtabs"><button data-reg="lines" class="'+(mode==='lines'?'on':'')+'">'+(ar?'قائمة الخطوط':'Line List')+'</button><button data-reg="signals" class="'+(mode==='signals'?'on':'')+'">'+(ar?'إشارات الأجهزة':'Instrument Signals')+'</button></div>';
+ const ar=lang==='ar',title=ar?'سجل الخطوط والأجهزة والإشارات':'Line, Instrument & I/O Registers';
+ const tabs=[
+  ['lines',ar?'قائمة الخطوط':'Line List'],
+  ['signals',ar?'علاقات الإشارات':'Signal Relationships'],
+  ['index',ar?'فهرس الأجهزة':'Instrument Index'],
+  ['io',ar?'سجل I/O':'I/O Register']
+ ];
+ const tabHtml='<div class="regtabs">'+tabs.map(t=>'<button data-reg="'+t[0]+'" class="'+(mode===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>';
+ const instruments=[
+  {tag:'FIC-1001',service:ar?'تدفق تغذية التقطير':'CDU crude charge flow',kind:ar?'متحكم مؤشر تدفق':'Flow indicating controller',pv:'FV-1001 opening-derived flow',pvUnit:'kg/h',source:'FV-1001',out:'FV-1001',outText:ar?'فتحة صمام التحكم':'Control valve opening',unit:'%',range:'Not provided'},
+  {tag:'LIC-1001',service:ar?'مستوى وعاء الاستقبال V-1001':'V-1001 overhead receiver level',kind:ar?'متحكم مؤشر مستوى':'Level indicating controller',pv:'V-1001.lv',pvUnit:'%',source:'V-1001',out:'V-1001',outText:ar?'طلب سحب السائل التقريبي':'Approximate liquid-draw demand',unit:'%',range:'Not provided'},
+  {tag:'PIC-1001',service:ar?'ضغط وعاء الاستقبال V-1001':'V-1001 overhead receiver pressure',kind:ar?'متحكم مؤشر ضغط':'Pressure indicating controller',pv:'V-1001.cur.p',pvUnit:'bar',source:'V-1001',out:'V-1001',outText:ar?'طلب التحكم بالضغط التقريبي':'Approximate pressure-control demand',unit:'%',range:'Not provided'},
+  {tag:'TIC-1001',service:ar?'حرارة مخرج فرن F-1001':'F-1001 heater outlet temperature',kind:ar?'متحكم مؤشر حرارة':'Temperature indicating controller',pv:'F-1001.cur.t',pvUnit:'°C',source:'F-1001',out:'F-1001',outText:ar?'طلب حمل الفرن التقريبي':'Approximate heater-duty demand',unit:'%',range:'Not provided'}
+ ];
  let body='';
  if(mode==='lines'){
   const med={crude:ar?'نفط خام':'Crude',hc:ar?'هيدروكربونات':'Hydrocarbon',gas:ar?'غاز':'Gas',resid:ar?'متبقيات':'Residue',flare:ar?'تنفيس/شعلة':'Flare',h2:'Hydrogen',amine:'Amine',acid:ar?'غاز حامضي':'Acid gas',steam:ar?'بخار':'Steam',cw:ar?'ماء تبريد':'Cooling water',fuel:ar?'وقود':'Fuel',water:ar?'ماء':'Water',air:ar?'هواء':'Air',n2:'Nitrogen',sulfur:ar?'كبريت':'Sulfur'};
@@ -216,19 +229,21 @@ function renderRegister(mode='lines'){
    const endpoint=(tag,port)=>(E[tag]?'<span class="reglink" data-focus="'+tag+'">'+tag+'</span>':tag+' <small>· boundary</small>')+(port&&port!=='R'&&port!=='L'?' <small>('+port+')</small>':'');
    return '<tr><td>ROW-'+String(p.i+1).padStart(3,'0')+'</td><td>'+endpoint(p.an,p.ap)+'</td><td>'+endpoint(p.bn,p.bp)+'</td><td>'+(p.lb||med[p.m]||p.m||'—')+'</td><td>'+(Number.isFinite(p.f)?p.f.toLocaleString('en-US')+' kg/h':'—')+'</td><td>Not provided</td></tr>';
   }).join('');
-  body+='</tbody></table></div><p class="regnote">'+(ar?'تنبيه: ROW-### ترقيم عرض مشتق من ترتيب سجل PP فقط، وليس رقم خط هندسياً معتمداً. لا تتوفر أقطار الأنابيب أو المواد أو Schedule أو تصنيف الضغط أو العزل أو المواصفات المعتمدة؛ الشرطة (—) تعني أن القيمة غير موجودة في بيانات النموذج.':'Note: ROW-### is a derived display index from the PP array order, not an approved engineering line number. Pipe size, material, schedule, pressure class, insulation and approved line specifications are not present in the model. “—” means no value is provided.')+'</p>';
+  body+='</tbody></table></div><p class="regnote">'+(ar?'ROW-### رقم عرض مشتق من ترتيب سجل PP وليس رقم خط معتمداً. لا تتوفر أقطار الأنابيب أو المواد أو Schedule أو تصنيف الضغط أو العزل أو المواصفات المعتمدة.':'ROW-### is a derived display index from PP array order, not an approved line number. Pipe size, material, schedule, pressure class, insulation and approved specifications are not supplied.')+'</p>';
+ }else if(mode==='signals'){
+  body='<div style="overflow:auto"><table><thead><tr><th>Controller tag</th><th>PV source</th><th>Control target</th><th>Output relationship</th><th>Signal type</th></tr></thead><tbody>';
+  body+=instruments.map(x=>'<tr><td>'+x.tag+'</td><td><span class="reglink" data-focus="'+x.source+'">'+x.pv+'</span></td><td><span class="reglink" data-focus="'+x.out+'">'+x.out+'</span></td><td>'+x.outText+'</td><td><span class="sigline"></span>'+(ar?'مفاهيمي / داخلي':'Conceptual / internal')+'</td></tr>').join('');
+  body+='</tbody></table></div><p class="regnote">'+(ar?'الخط المتقطع مفتاح توضيحي وليس مسار كابل فعلياً. لا توجد مخططات Loop Wiring أو PLC/DCS.':'Dashed line is a legend cue only, not a physical cable route. No loop wiring or PLC/DCS mapping is available.')+'</p>';
+ }else if(mode==='index'){
+  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Instrument tag</th><th>Service / function</th><th>Measured variable</th><th>PV source</th><th>Unit</th><th>Range</th></tr></thead><tbody>';
+  body+=instruments.map(x=>'<tr><td><b>'+x.tag+'</b></td><td>'+x.service+'<br><small>'+x.kind+'</small></td><td>'+x.pv+'</td><td><span class="reglink" data-focus="'+x.source+'">'+x.source+'</span></td><td>'+x.pvUnit+'</td><td>'+x.range+'</td></tr>').join('');
+  body+='</tbody></table></div><p class="regnote">'+(ar?'هذا فهرس لحلقات التحكم الأربع الموجودة في المحاكاة فقط. لا توجد وسوم مستقلة لأجهزة الإرسال الميدانية أو Datasheets أو مجالات معايرة معتمدة.':'This index covers only the four controller loops currently present in the simulation. Separate field-transmitter tags, datasheets and calibrated ranges were not supplied.')+'</p>';
  }else{
-  const signals=[
-   ['FIC-1001','FV-1001','P-1001 → FV-1001','Flow PV (approx. crude charge)','Controller output → valve opening'],
-   ['LIC-1001','V-1001','V-1001','Receiver level PV','Approximate liquid-draw demand'],
-   ['PIC-1001','V-1001','V-1001','Receiver pressure PV','Approximate pressure-control demand'],
-   ['TIC-1001','F-1001','F-1001','Heater outlet temperature PV','Approximate heater-duty demand']
-  ];
-  body='<div style="overflow:auto"><table><thead><tr><th>Instrument tag</th><th>Measured equipment</th><th>Control element / target</th><th>PV signal</th><th>Output relationship</th><th>Signal type</th></tr></thead><tbody>';
-  body+=signals.map(x=>'<tr><td>'+x[0]+'</td><td><span class="reglink" data-focus="'+x[1]+'">'+x[1]+'</span></td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td><td><span class="sigline"></span>'+(ar?'مسار مفاهيمي':'Conceptual')+'</td></tr>').join('');
-  body+='</tbody></table></div><p class="regnote">'+(ar?'الخطوط المتقطعة هنا مفتاح توضيحي فقط وليست مسارات أسلاك مرسومة على المخطط. العلاقات الأربع مأخوذة من حلقات التحكم التدريبية الموجودة في التطبيق. لا توجد بيانات كابلات أو I/O أو Junction Boxes أو بروتوكول اتصال أو ربط PLC/DCS فعلي.':'Dashed strokes are a legend cue only; no physical wiring routes are drawn on the P&ID. The four relationships are taken from the existing training controller definitions. Cable IDs, I/O channels, junction boxes, communication protocols and real PLC/DCS connections are not provided.')+'</p>';
+  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Controller</th><th>Direction</th><th>Variable / destination</th><th>Signal implementation</th><th>I/O channel</th><th>PLC / DCS</th></tr></thead><tbody>';
+  body+=instruments.map(x=>'<tr><td>'+x.tag+'</td><td>INPUT</td><td>'+x.pv+' ('+x.pvUnit+')</td><td>Simulated internal PV</td><td>Not assigned</td><td>Not mapped</td></tr><tr><td>'+x.tag+'</td><td>OUTPUT</td><td>'+x.out+' · '+x.outText+' ('+x.unit+')</td><td>Simulated internal command</td><td>Not assigned</td><td>Not mapped</td></tr>').join('');
+  body+='</tbody></table></div><p class="regnote">'+(ar?'لم تُقدّم عناوين I/O أو أرقام كابلات أو Junction Boxes أو أنواع إشارات فعلية (4–20 mA / DI / DO / RTD وغيرها). لذلك لا يتم افتراض أي قناة أو بروتوكول.':'No I/O addresses, cable numbers, junction boxes or physical signal types (4–20 mA / DI / DO / RTD, etc.) were provided. No channel or protocol is assumed.')+'</p>';
  }
- el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>'+title+'</b><button id="regClose">✕</button></div>'+tabs+body;
+ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>'+title+'</b><button id="regClose">✕</button></div>'+tabHtml+body;
  el.classList.add('open');
  el.querySelector('#regClose').onclick=()=>el.classList.remove('open');
  el.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>renderRegister(b.dataset.reg));
