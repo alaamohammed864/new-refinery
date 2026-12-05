@@ -81,3 +81,12 @@ The FIC-1001 PV is derived from the simulated FV-1001 valve opening using the ex
 The I/O Register shows each controller's conceptual input and output rows. Physical signal types, calibrated ranges, alarm/trip setpoints, channel addresses, cable numbers, junction boxes, marshalling details, PLC/DCS allocation, and communication protocols were not supplied. These fields remain explicitly unassigned or not provided. No 4–20 mA, DI/DO, RTD, thermocouple, HART, fieldbus, or other physical implementation is inferred.
 
 `data/instrument-index.json` is the machine-readable training index. It is not an issued instrument index, instrument datasheet register, loop folder, or approved I/O list. Engineering completion requires the approved P&IDs, instrument datasheets, control narratives, I/O database, loop diagrams, cable schedules, and project control-system architecture.
+
+
+## Conceptual equipment register and datasheet status
+
+The P&ID LINE / SIGNALS register includes an Equipment Register tab generated from the existing `EQ` equipment definitions. It lists the 71 conceptual equipment tags, service names, unit, equipment type, available simulated process values (temperature, pressure or level), and counts of connected conceptual streams. Selecting a tag focuses the corresponding P&ID equipment in its unit.
+
+The displayed temperature, pressure and level values are process-simulation values or illustrative thresholds; they are not design conditions or mechanical ratings. Design pressure, design temperature, MAWP, design code, material, corrosion allowance, dimensions, thickness, weights, nozzle details, motor power/speed, pump curves, compressor maps, exchanger duty/area, heater duty, vendor and datasheet references remain explicitly `Not provided`. No values are inferred from equipment names or process simulation.
+
+The machine-readable `data/equipment-datasheets.json` is scoped as a conceptual equipment register, not an approved equipment list or datasheet package. This register is unsuitable for procurement, fabrication, inspection, operation, safeguarding or engineering design until reconciled against approved project documents and vendor records.
