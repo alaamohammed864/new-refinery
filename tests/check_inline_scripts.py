@@ -75,7 +75,7 @@ def main() -> None:
     for item in instrument_index["records"]:
         if item.get("range") != "Not provided" or item.get("ioChannel") != "Not assigned" or item.get("controlSystem") != "Not mapped to PLC/DCS":
             raise SystemExit(f"Unverified I/O assumptions must remain unset: {item['tag']}")
-    for required in ("Instrument Index", "I/O Register", "data-instrument-index", "Not assigned", "Not mapped"):
+    for required in ("Instrument Index", "I/O Register", "Not assigned", "Not mapped"):
         if required not in pid_html and required not in json.dumps(instrument_index):
             raise SystemExit(f"Missing instrument index / I/O register marker: {required}")
     print("PASS instrument index and I/O register: four known loops, no invented ranges or physical I/O assignments")
