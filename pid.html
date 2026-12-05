@@ -282,6 +282,34 @@ function paintAlarms(){
  const el=document.getElementById('alm');
  el.innerHTML=ks.length?ks.map(k=>{const a=alarms[k];return `<div class="ar ${a.priority==='HIGH'?'high':'medium'} ${a.ack?'k':''}"><span>${a.t}</span><b>${a.tag}</b><span>${a.msg}${a.act?'':' (returned to normal)'}</span>${a.ack?'':`<button data-k="${k}">${T('ack')}</button>`}</div>`}).join(''):`<div class="mut">${T('none')}</div>`;
 }
+/* ===== Thermo-lite estimates =====
+   Uses nominal stream rates and assumed heat capacities; training aid only. */
+const CP_KJ_KG_K={crude:2.1,hc:2.2,gas:2.3,steam:2.08,cw:4.18,h2:14.3,amine:3.8,acid:2.1,resid:2.0,fuel:2.3,flare:2.3,water:4.18,sulfur:0.75,air:1.005,n2:1.04};
+function thermoReport(o){
+ const knownRate=p=>p.f&&Number.isFinite(p.f)?(vis(p)?p.f*flowFactor(p):0):null;
+ const incoming=o.ins.map(p=>({p,rate:knownRate(p)})).filter(x=>x.rate!==null);
+ const outgoing=o.outs.map(p=>({p,rate:knownRate(p)})).filter(x=>x.rate!==null);
+ const massIn=incoming.reduce((a,x)=>a+x.rate,0),massOut=outgoing.reduce((a,x)=>a+x.rate,0);
+ const hasIn=incoming.length>0,hasOut=outgoing.length>0;
+ let duty=null,inletT=null,cpWeighted=0,cpMass=0;
+ if(o.t&&hasIn&&massIn>0){
+  incoming.forEach(({p,rate})=>{if(rate<=0)return;cpWeighted+=(CP_KJ_KG_K[p.m]??2.0)*rate;cpMass+=rate;});
+  inletT=incoming.reduce((sum,x)=>sum+(x.rate>0?x.rate*(x.p.a&&Number.isFinite(x.p.a.cur.t)?x.p.a.cur.t:25):0),0)/massIn;
+  const cp=cpMass?cpWeighted/cpMass:2.0;
+  duty=massIn*cp*(o.cur.t-inletT)/3600;
+ }
+ return {massIn,massOut,imbalance:massIn-massOut,hasIn,hasOut,duty,inletT};
+}
+function thermoPanel(o){
+ const q=thermoReport(o),fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
+ let h='<div class="sec">'+(lang==='ar'?'تقديرات ميزان الكتلة والطاقة':'Mass & Energy Estimates')+'</div>';
+ h+='<div class="row"><span>'+(lang==='ar'?'التدفق الداخل المعروف':'Known inlet flow')+'</span><span>'+(q.hasIn?fmt(q.massIn)+' kg/h':'—')+'</span></div>';
+ h+='<div class="row"><span>'+(lang==='ar'?'التدفق الخارج المعروف':'Known outlet flow')+'</span><span>'+(q.hasOut?fmt(q.massOut)+' kg/h':'—')+'</span></div>';
+ if(q.hasIn&&q.hasOut)h+='<div class="row"><span>'+(lang==='ar'?'فرق الكتلة (داخل − خارج)':'Mass difference (in − out)')+'</span><span>'+fmt(q.imbalance)+' kg/h</span></div>';
+ if(q.duty!==null&&Number.isFinite(q.duty))h+='<div class="row"><span>'+(lang==='ar'?'الحمل الحراري التقديري':'Estimated thermal duty')+'</span><span>'+fmt(q.duty)+' kW</span></div><div class="row"><span>'+(lang==='ar'?'حرارة دخول تقديرية':'Estimated inlet temperature')+'</span><span>'+fmt(q.inletT)+' °C</span></div>';
+ h+='<p class="mut" style="font-size:10px;margin-top:6px">'+(lang==='ar'?'تقدير تدريبي فقط: يعتمد على معدلات اسمية محدودة وحرارات/سعات حرارية مفترضة؛ لا يمثل ميزان كتلة أو طاقة معتمداً.':'Training estimate only: limited nominal flow rates and assumed temperatures/heat capacities; not a validated mass or energy balance.')+'</p>';
+ return h;
+}
 /* ===== Panel ===== */
 function panel(){
  const el=document.getElementById('panel'),o=E[sel];
@@ -293,7 +321,7 @@ function panel(){
  <div class="row"><span>${T('state')}</span><span class="${cl}">${T(st)}</span></div>
  ${o.type==='cv'?`<div class="row"><span>${T('opening')}</span><span><input id="opRange" type="range" min="0" max="100" value="${o.opening??100}" style="width:120px;vertical-align:middle"><b id="opValue">${(o.opening??100).toFixed(0)}%</b></span></div>`:''}${o.type==='pump'||o.type==='comp'?`<div class="row"><span>${T('speed')}</span><span><input id="opRange" type="range" min="0" max="100" value="${o.speedPct??100}" style="width:120px;vertical-align:middle"><b id="opValue">${(o.speedPct??100).toFixed(0)}%</b></span></div>`:''}
  ${o.t?`<div class="row"><span>TI-${o.num}</span><span>${o.cur.t.toFixed(1)} °C</span></div>`:''}${o.p?`<div class="row"><span>PI-${o.num}</span><span>${o.cur.p.toFixed(2)} bar</span></div>`:''}${o.lv!==undefined?`<div class="row"><span>${T('lvl')}</span><span>${o.lv.toFixed(0)} %</span></div>`:''}
- <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button id="bt" class="${o.on?'':'on'}">${o.on?(isV?T('close'):T('stop')):(isV?T('open'):T('start'))}</button><button id="b3">${T('d3')}</button><button id="bg">${T('goto')}</button></div>
+ ${thermoPanel(o)}\n <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button id="bt" class="${o.on?'':'on'}">${o.on?(isV?T('close'):T('stop')):(isV?T('open'):T('start'))}</button><button id="b3">${T('d3')}</button><button id="bg">${T('goto')}</button></div>
  <div class="sec">TREND &nbsp;<span style="color:#f0883e">TI</span> <span style="color:#58a6ff">PI</span> <span style="color:#3fb950">LI</span></div><svg id="tr" viewBox="0 0 240 60" style="width:100%;height:70px;background:#0d1117;border:1px solid #30363d;border-radius:4px"></svg><div class="sec">${T('up')}</div>${li(o.ins,'a')}<div class="sec">${T('dn')}</div>${li(o.outs,'b')}`;
 trend();document.getElementById('bt').onclick=()=>{o.on=!o.on;tick(0);panel()};
  const opRange=document.getElementById('opRange');if(opRange)opRange.oninput=e=>{const v=Number(e.target.value);if(o.type==='cv'){o.opening=v;if(o.tag==='FV-1001'){CTRL.FIC.mode='MAN';CTRL.FIC.out=v}}else o.speedPct=v;document.getElementById('opValue').textContent=v.toFixed(0)+'%';tick(.0001)};
