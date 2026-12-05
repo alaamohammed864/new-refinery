@@ -1,2100 +1,324 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VARNHOLT · Refinery Process Simulation Workspace</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VARNHOLT · 3D Refinery Digital Twin</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
-/* ============================================================
-   RESET & BASE
-   ============================================================ */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:12px;color:#d0d0d0;background:#1e1e1e;user-select:none}
-button{font-family:inherit;font-size:inherit;cursor:pointer}
-input,select,textarea{font-family:inherit;font-size:inherit}
-
-/* ============================================================
-   LAYOUT GRID
-   ============================================================ */
-#app{display:grid;grid-template-rows:28px 26px 1fr 22px 120px;grid-template-columns:240px 1fr 320px;height:100vh;width:100vw;gap:0}
-#topMenu{grid-column:1/-1;background:#2d2d2d;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;padding:0 4px;gap:2px;overflow-x:auto}
-#subMenu{grid-column:1/-1;background:#252526;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;padding:0 8px;gap:8px;font-size:11px}
-#leftPanel{grid-row:3;background:#252526;border-right:1px solid #3e3e3e;overflow-y:auto;overflow-x:hidden}
-#mainWorkspace{grid-row:3;background:#1a1a1a;position:relative;overflow:hidden}
-#rightPanel{grid-row:3;background:#252526;border-left:1px solid #3e3e3e;overflow-y:auto;overflow-x:hidden}
-#statusBar{grid-column:1/-1;background:#007acc;color:#fff;display:flex;align-items:center;padding:0 8px;gap:16px;font-size:11px}
-#bottomPalette{grid-column:1/-1;background:#2d2d2d;border-top:1px solid #3e3e3e;overflow-x:auto;overflow-y:hidden;padding:4px 8px}
-
-/* ============================================================
-   TOP MENU
-   ============================================================ */
-.menu-item{padding:4px 10px;color:#ccc;border-radius:2px;white-space:nowrap;cursor:pointer}
-.menu-item:hover{background:#3e3e3e;color:#fff}
-.menu-item.active{background:#094771;color:#fff}
-.menu-divider{width:1px;height:18px;background:#3e3e3e;margin:0 2px}
-.mode-switch{margin-left:auto;display:flex;gap:2px}
-.mode-btn{padding:3px 10px;background:#3e3e3e;color:#ccc;border:1px solid #555;border-radius:2px;font-size:11px}
-.mode-btn:hover{background:#4e4e4e}
-.mode-btn.active{background:#094771;color:#fff;border-color:#094771}
-
-/* ============================================================
-   SUB MENU / STATUS INDICATORS
-   ============================================================ */
-.status-indicator{display:flex;align-items:center;gap:4px}
-.status-dot{width:8px;height:8px;border-radius:50%;background:#666}
-.status-dot.green{background:#4caf50;box-shadow:0 0 4px #4caf50}
-.status-dot.yellow{background:#ff9800;box-shadow:0 0 4px #ff9800}
-.status-dot.red{background:#f44336;box-shadow:0 0 4px #f44336}
-.status-label{color:#888}
-.status-value{color:#ccc;font-weight:600}
-
-/* ============================================================
-   LEFT PANEL — PROJECT EXPLORER
-   ============================================================ */
-.tree-header{padding:8px 12px;font-weight:700;font-size:11px;text-transform:uppercase;color:#888;border-bottom:1px solid #3e3e3e;letter-spacing:.5px}
-.tree-node{cursor:pointer}
-.tree-node-header{display:flex;align-items:center;padding:3px 8px 3px 12px;gap:4px;color:#ccc}
-.tree-node-header:hover{background:#2a2d2e}
-.tree-node-header.selected{background:#094771;color:#fff}
-.tree-toggle{width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#888;transition:transform .15s}
-.tree-toggle.open{transform:rotate(90deg)}
-.tree-icon{width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:12px}
-.tree-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tree-children{display:none}
-.tree-children.open{display:block}
-.tree-children .tree-node-header{padding-left:28px}
-.tree-children .tree-children .tree-node-header{padding-left:44px}
-.tree-children .tree-children .tree-children .tree-node-header{padding-left:60px}
-.tree-count{color:#666;font-size:10px;margin-left:4px}
-
-/* ============================================================
-   MAIN WORKSPACE — FLOWSHEET CANVAS
-   ============================================================ */
-#flowsheetTabs{position:absolute;top:0;left:0;right:0;height:26px;background:#2d2d2d;border-bottom:1px solid #3e3e3e;display:flex;align-items:flex-end;padding:0 4px;gap:1px;z-index:10}
-.fs-tab{padding:4px 12px;background:#252526;color:#888;border:1px solid #3e3e3e;border-bottom:none;border-radius:3px 3px 0 0;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px}
-.fs-tab:hover{background:#2a2d2e;color:#ccc}
-.fs-tab.active{background:#1a1a1a;color:#fff;border-color:#094771}
-.fs-tab-close{font-size:14px;color:#666;line-height:1}
-.fs-tab-close:hover{color:#f44336}
-.fs-tab-add{padding:4px 8px;background:transparent;color:#888;border:1px dashed #555;border-bottom:none;border-radius:3px 3px 0 0;font-size:14px}
-.fs-tab-add:hover{color:#fff;border-color:#888}
-
-#canvasContainer{position:absolute;top:26px;left:0;right:0;bottom:0;overflow:hidden;background:#1a1a1a}
-#flowsheetCanvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:grab}
-#flowsheetCanvas.grabbing{cursor:grabbing}
-#flowsheetCanvas svg{width:100%;height:100%}
-
-.canvas-toolbar{position:absolute;top:34px;right:8px;display:flex;flex-direction:column;gap:2px;z-index:5}
-.canvas-tool{width:32px;height:32px;background:#2d2d2d;border:1px solid #3e3e3e;color:#ccc;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:14px}
-.canvas-tool:hover{background:#3e3e3e;color:#fff}
-.canvas-tool.active{background:#094771;color:#fff;border-color:#094771}
-
-/* ============================================================
-   RIGHT PANEL — PROPERTIES
-   ============================================================ */
-.prop-header{padding:8px 12px;font-weight:700;font-size:11px;text-transform:uppercase;color:#888;border-bottom:1px solid #3e3e3e;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between}
-.prop-tabs{display:flex;border-bottom:1px solid #3e3e3e;background:#2d2d2d}
-.prop-tab{padding:6px 12px;color:#888;font-size:11px;cursor:pointer;border-bottom:2px solid transparent}
-.prop-tab:hover{color:#ccc}
-.prop-tab.active{color:#fff;border-bottom-color:#094771}
-.prop-content{padding:8px 12px}
-.prop-section{margin-bottom:12px}
-.prop-section-title{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;margin-bottom:6px;letter-spacing:.3px}
-.prop-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px;align-items:center}
-.prop-label{color:#888;font-size:11px}
-.prop-value{color:#e0e0e0;font-size:11px;text-align:right;font-family:'Consolas',monospace}
-.prop-input{background:#1e1e1e;border:1px solid #3e3e3e;color:#e0e0e0;padding:2px 6px;border-radius:2px;width:100%;font-family:'Consolas',monospace;font-size:11px;text-align:right}
-.prop-input:focus{outline:none;border-color:#094771}
-.prop-input:read-only{color:#888}
-.prop-unit{color:#666;font-size:10px;text-align:right}
-.prop-tag{display:inline-block;background:#094771;color:#fff;padding:1px 6px;border-radius:2px;font-size:10px;font-family:'Consolas',monospace}
-.prop-source{font-size:9px;color:#666;font-style:italic}
-.prop-source.model-derived{color:#4caf50}
-.prop-source.inferred{color:#ff9800}
-.prop-source.simulated{color:#2196f3}
-
-/* ============================================================
-   BOTTOM PALETTE
-   ============================================================ */
-.palette-header{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-weight:600}
-.palette-categories{display:flex;gap:12px;align-items:flex-start;height:100%}
-.palette-category{min-width:140px}
-.palette-category-title{font-size:10px;color:#aaa;font-weight:600;margin-bottom:4px;text-transform:uppercase}
-.palette-items{display:flex;flex-wrap:wrap;gap:4px}
-.palette-item{width:64px;height:64px;background:#1e1e1e;border:1px solid #3e3e3e;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;padding:4px;gap:2px}
-.palette-item:hover{border-color:#094771;background:#252526}
-.palette-item svg{width:36px;height:36px}
-.palette-item-label{font-size:8px;color:#aaa;text-align:center;line-height:1.1}
-
-/* ============================================================
-   STATUS BAR
-   ============================================================ */
-#statusBar .status-section{display:flex;align-items:center;gap:4px}
-#statusBar .status-section .dot{width:6px;height:6px;border-radius:50%}
-
-/* ============================================================
-   MODALS / DIALOGS
-   ============================================================ */
-.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center}
-.modal{background:#2d2d2d;border:1px solid #3e3e3e;border-radius:4px;min-width:400px;max-width:700px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column}
-.modal-header{padding:10px 16px;background:#252526;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;justify-content:space-between;font-weight:600}
-.modal-body{padding:16px;overflow-y:auto;flex:1}
-.modal-footer{padding:10px 16px;background:#252526;border-top:1px solid #3e3e3e;display:flex;justify-content:flex-end;gap:8px}
-.btn{padding:5px 14px;border:1px solid #555;border-radius:2px;background:#3e3e3e;color:#ccc}
-.btn:hover{background:#4e4e4e;color:#fff}
-.btn-primary{background:#094771;border-color:#094771;color:#fff}
-.btn-primary:hover{background:#0d5a8f}
-.btn-danger{background:#8b0000;border-color:#a00;color:#fff}
-
-/* ============================================================
-   MONITORING MODE
-   ============================================================ */
-.monitoring-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;padding:12px}
-.monitor-card{background:#252526;border:1px solid #3e3e3e;border-radius:3px;padding:8px}
-.monitor-card-header{font-size:10px;color:#888;text-transform:uppercase;margin-bottom:4px}
-.monitor-card-value{font-size:20px;font-family:'Consolas',monospace;font-weight:700}
-.monitor-card-value.normal{color:#4caf50}
-.monitor-card-value.warning{color:#ff9800}
-.monitor-card-value.alarm{color:#f44336}
-.monitor-card-value.offline{color:#666}
-.monitor-card-unit{font-size:10px;color:#666;margin-left:4px}
-.monitor-card-tag{font-size:9px;color:#666;font-family:'Consolas',monospace}
-
-/* ============================================================
-   CONTEXT MENU
-   ============================================================ */
-.context-menu{position:fixed;background:#2d2d2d;border:1px solid #3e3e3e;border-radius:3px;padding:4px 0;min-width:160px;z-index:500;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-.context-item{padding:5px 16px;color:#ccc;cursor:pointer;font-size:12px}
-.context-item:hover{background:#094771;color:#fff}
-.context-separator{height:1px;background:#3e3e3e;margin:4px 0}
-
-/* ============================================================
-   TOOLTIP
-   ============================================================ */
-.tooltip{position:fixed;background:#1e1e1e;border:1px solid #3e3e3e;padding:6px 10px;border-radius:3px;font-size:11px;color:#ccc;pointer-events:none;z-index:600;max-width:250px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-
-/* ============================================================
-   SCROLLBAR
-   ============================================================ */
-::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-track{background:#1e1e1e}
-::-webkit-scrollbar-thumb{background:#3e3e3e;border-radius:4px}
-::-webkit-scrollbar-thumb:hover{background:#555}
-
-/* ============================================================
-   3D MODE OVERLAY
-   ============================================================ */
-#mode3dOverlay{position:fixed;top:0;left:0;right:0;bottom:0;background:#111;z-index:2000;display:none;flex-direction:column}
-#mode3dOverlay.active{display:flex}
-#mode3dHeader{height:40px;background:#2d2d2d;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;padding:0 12px;gap:12px}
-#mode3dContainer{flex:1;position:relative}
-#mode3dContainer iframe{width:100%;height:100%;border:none}
-
-/* ============================================================
-   TRENDS CHART
-   ============================================================ */
-.trend-container{width:100%;height:200px;background:#1a1a1a;border:1px solid #3e3e3e;border-radius:3px;position:relative}
-.trend-container canvas{width:100%;height:100%}
-
-/* ============================================================
-   ALARM TABLE
-   ============================================================ */
-.alarm-table{width:100%;border-collapse:collapse;font-size:11px}
-.alarm-table th{background:#252526;color:#888;text-align:left;padding:4px 8px;border-bottom:1px solid #3e3e3e;font-weight:600}
-.alarm-table td{padding:4px 8px;border-bottom:1px solid #2a2a2a}
-.alarm-table tr:hover td{background:#2a2d2e}
-.alarm-priority-high{color:#f44336;font-weight:700}
-.alarm-priority-medium{color:#ff9800}
-.alarm-priority-low{color:#4caf50}
-
-/* ============================================================
-   LOADING SCREEN
-   ============================================================ */
-#loadingScreen{position:fixed;top:0;left:0;right:0;bottom:0;background:#1e1e1e;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-#loadingScreen .spinner{width:40px;height:40px;border:3px solid #3e3e3e;border-top-color:#094771;border-radius:50%;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#loadingScreen .load-text{color:#888;font-size:13px}
-#loadingScreen .load-sub{color:#555;font-size:11px}
-
-/* ============================================================
-   STREAM LABEL ON CANVAS
-   ============================================================ */
-.stream-label{font-size:9px;fill:#aaa;font-family:'Consolas',monospace;pointer-events:none}
-.equipment-tag{font-size:10px;fill:#e0e0e0;font-family:'Consolas',monospace;font-weight:600;pointer-events:none}
-.equipment-name{font-size:9px;fill:#888;font-family:'Segoe UI',sans-serif;pointer-events:none}
-
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
-@media(max-width:1200px){
-  #app{grid-template-columns:200px 1fr 260px}
-}
-@media(max-width:900px){
-  #app{grid-template-columns:1fr;grid-template-rows:28px 26px 1fr 22px 100px}
-  #leftPanel,#rightPanel{display:none}
-  #leftPanel.mobile-open,#rightPanel.mobile-open{display:block;position:fixed;top:54px;bottom:142px;z-index:100;width:280px}
-  #leftPanel.mobile-open{left:0;border-right:1px solid #3e3e3e}
-  #rightPanel.mobile-open{right:0;border-left:1px solid #3e3e3e}
-}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d1117;color:#d0d7de;font:13px 'Segoe UI',Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;color:inherit;cursor:pointer}
+#top{position:fixed;inset:0 0 auto 0;height:44px;z-index:30;display:flex;align-items:center;gap:6px;padding:0 10px;background:rgba(22,27,34,.92);border-bottom:1px solid #30363d;backdrop-filter:blur(6px)}
+#top .brand{font-weight:700;color:#fff;letter-spacing:.5px;margin-inline-end:10px;white-space:nowrap}
+.tab,.btn{padding:6px 14px;border:1px solid #30363d;border-radius:4px;background:#21262d}
+.tab:hover,.btn:hover{background:#30363d}
+.tab.on{background:#094771;border-color:#1f6feb;color:#fff}
+.sp{flex:1}
+#view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
+#pidWrap{position:fixed;inset:44px 0 0 0;z-index:20;background:#1e1e1e;display:none}
+#pidWrap.on{display:block}
+#pidWrap iframe{width:100%;height:100%;border:0}
+#loader{position:fixed;inset:0;z-index:50;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .4s}
+#loader.done{opacity:0;pointer-events:none}
+#bar{width:min(320px,70vw);height:6px;background:#21262d;border-radius:3px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#1f6feb;transition:width .2s}
+#lmsg{color:#8b949e;font-size:12px;text-align:center;padding:0 16px}
+#walk{position:fixed;inset:auto 0 0 0;z-index:40;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(22,27,34,.92);border-top:1px solid #30363d}
+body.walking #walk{display:flex}
+body.walking #top .tab{display:none}
+#walk .hint{color:#8b949e;font-size:12px}
+#walk .pad{display:flex;gap:3px;direction:ltr}
+#walk .pad button{width:34px;height:34px;border:1px solid #30363d;border-radius:4px;background:#21262d;touch-action:none}
+#walk .pad button:active{background:#094771}
+#walk .tgl.on{background:#094771;border-color:#1f6feb}
+#walk select{background:#21262d;border:1px solid #30363d;border-radius:4px;padding:6px}
+#exitWalk{background:#8b0000;border-color:#b22;color:#fff;font-weight:700}
+body.nopanels #top{display:none}
+body.nopanels #walk .hint,body.nopanels #walk .movepad{display:none}
+.movepad{display:none}
+@media(pointer:coarse){.movepad{display:flex}}
 </style>
 </head>
 <body>
 
-<!-- LOADING SCREEN -->
-<div id="loadingScreen">
-  <div class="spinner"></div>
-  <div class="load-text">VARNHOLT · REFINERY PROCESS SIMULATION</div>
-  <div class="load-sub">Initializing workspace… 39 zones · 155 equipment groups · 987 components</div>
-  <div class="load-sub" style="margin-top:8px;color:#094771">Developed by Eng. Alaa Mohammed</div>
+<div id="top">
+  <span class="brand">VARNHOLT</span>
+  <button class="tab on" id="tab3d" data-i="t3d"></button>
+  <button class="tab" id="tabPid" data-i="tpid"></button>
+  <span class="sp"></span>
+  <button class="btn" id="btnWalk" data-i="walk"></button>
+  <button class="btn" id="btnLang">EN</button>
 </div>
 
-<!-- MAIN APP -->
-<div id="app">
+<canvas id="view" tabindex="0"></canvas>
 
-  <!-- TOP MENU -->
-  <div id="topMenu">
-    <div class="menu-item" data-menu="file">File</div>
-    <div class="menu-item" data-menu="home">Home</div>
-    <div class="menu-item active" data-menu="simulation">Simulation</div>
-    <div class="menu-item" data-menu="flowsheet">Flowsheet</div>
-    <div class="menu-item" data-menu="dynamics">Dynamics</div>
-    <div class="menu-item" data-menu="equipment">Equipment</div>
-    <div class="menu-item" data-menu="streams">Streams</div>
-    <div class="menu-item" data-menu="energy">Energy Analysis</div>
-    <div class="menu-item" data-menu="utilities">Utilities</div>
-    <div class="menu-item" data-menu="results">Results</div>
-    <div class="menu-item" data-menu="reports">Reports</div>
-    <div class="menu-divider"></div>
-    <div class="mode-switch">
-      <button class="mode-btn active" data-mode="simulation">⚙ Simulation</button>
-      <button class="mode-btn" data-mode="monitoring">📊 Monitoring</button>
-      <button class="mode-btn" data-mode="register">📋 Register</button>
-      <button class="mode-btn" data-mode="3d">🌐 3D Twin</button>
-    </div>
-  </div>
+<div id="pidWrap"><iframe id="pidFrame" title="P&ID" data-src="pid.html"></iframe></div>
 
-  <!-- SUB MENU / STATUS INDICATORS -->
-  <div id="subMenu">
-    <div class="status-indicator">
-      <span class="status-label">Simulation:</span>
-      <span class="status-dot" id="simStatusDot"></span>
-      <span class="status-value" id="simStatusText">Idle</span>
-    </div>
-    <div class="status-indicator">
-      <span class="status-label">Calculation:</span>
-      <span class="status-value" id="calcStatusText">—</span>
-    </div>
-    <div class="status-indicator">
-      <span class="status-label">Convergence:</span>
-      <span class="status-value" id="convStatusText">—</span>
-    </div>
-    <div class="status-indicator">
-      <span class="status-label">Case:</span>
-      <span class="status-value" id="activeCaseText">Base Case</span>
-    </div>
-    <div class="status-indicator">
-      <span class="status-label">Unit:</span>
-      <span class="status-value" id="selectedUnitText">—</span>
-    </div>
-    <div class="status-indicator">
-      <span class="status-label">Stream:</span>
-      <span class="status-value" id="selectedStreamText">—</span>
-    </div>
-    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
-      <button class="btn" id="btnRunSim" style="background:#094771;color:#fff;border-color:#094771">▶ Run Simulation</button>
-      <button class="btn" id="btnStopSim">⏹ Stop</button>
-      <button class="btn" id="btnResetSim">↺ Reset</button>
-    </div>
-  </div>
-
-  <!-- LEFT PANEL — PROJECT EXPLORER -->
-  <div id="leftPanel">
-    <div class="tree-header">Project Explorer</div>
-    <div id="projectTree"></div>
-  </div>
-
-  <!-- MAIN WORKSPACE -->
-  <div id="mainWorkspace">
-    <div id="flowsheetTabs"></div>
-    <div id="canvasContainer">
-      <div id="flowsheetCanvas"></div>
-      <div class="canvas-toolbar">
-        <button class="canvas-tool" id="toolSelect" title="Select">⊹</button>
-        <button class="canvas-tool" id="toolPan" title="Pan">✋</button>
-        <button class="canvas-tool" id="toolConnect" title="Connect Stream">⤳</button>
-        <button class="canvas-tool" id="toolZoomIn" title="Zoom In">＋</button>
-        <button class="canvas-tool" id="toolZoomOut" title="Zoom Out">－</button>
-        <button class="canvas-tool" id="toolFit" title="Fit View">⊞</button>
-        <button class="canvas-tool" id="toolGrid" title="Toggle Grid">▦</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- RIGHT PANEL — PROPERTIES -->
-  <div id="rightPanel">
-    <div class="prop-header">
-      <span>Properties</span>
-      <span id="propObjectName" style="font-size:10px;color:#094771">—</span>
-    </div>
-    <div class="prop-tabs" id="propTabs"></div>
-    <div class="prop-content" id="propContent">
-      <div style="color:#666;text-align:center;padding:40px 20px">Select an equipment or stream to view its properties</div>
-    </div>
-  </div>
-
-  <!-- STATUS BAR -->
-  <div id="statusBar">
-    <div class="status-section"><span class="dot" style="background:#4caf50"></span> <span id="sbMode">Simulation Mode</span></div>
-    <div class="status-section">Flowsheet: <strong id="sbFlowsheet">Main Flowsheet</strong></div>
-    <div class="status-section">Objects: <strong id="sbObjects">0</strong></div>
-    <div class="status-section">Streams: <strong id="sbStreams">0</strong></div>
-    <div class="status-section">Zoom: <strong id="sbZoom">100%</strong></div>
-    <div class="status-section" style="margin-left:auto">VARNHOLT Digital Twin · v2.0 · Eng. Alaa Mohammed</div>
-  </div>
-
-  <!-- BOTTOM PALETTE -->
-  <div id="bottomPalette">
-    <div class="palette-categories" id="paletteCategories"></div>
-  </div>
-
+<div id="walk">
+  <span class="hint" data-i="hint"></span>
+  <div class="pad lookpad"><button data-look="l">◀</button><button data-look="u">▲</button><button data-look="d">▼</button><button data-look="r">▶</button></div>
+  <div class="pad movepad"><button data-mv="a">⟲</button><button data-mv="f">⬆</button><button data-mv="b">⬇</button><button data-mv="d">⟳</button></div>
+  <button class="btn tgl" id="btnMouse" data-i="mouse"></button>
+  <button class="btn tgl on" id="btnPanels" data-i="panels"></button>
+  <select id="spd"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+  <button class="btn" id="exitWalk" data-i="exit"></button>
 </div>
 
-<!-- 3D MODE OVERLAY -->
-<div id="mode3dOverlay">
-  <div id="mode3dHeader">
-    <strong style="color:#fff">VARNHOLT · 3D REFINERY DIGITAL TWIN</strong>
-    <span style="color:#888;font-size:11px">39 zones · 155 groups · 987 components</span>
-    <button class="btn" id="btnExit3d" style="margin-left:auto">✕ Exit 3D Mode</button>
-  </div>
-  <div id="mode3dContainer">
-    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#666;flex-direction:column;gap:12px">
-      <div style="font-size:48px">🏭</div>
-      <div style="font-size:14px">3D Refinery Model Viewer</div>
-      <div style="font-size:12px;color:#555">GLB Model · 39 Process Zones · Interactive Navigation</div>
-      <div style="font-size:11px;color:#444;margin-top:8px">In production, the original Three.js viewer loads here.</div>
-      <div style="font-size:10px;color:#333">Developed by Eng. Alaa Mohammed</div>
-    </div>
-  </div>
+<div id="loader">
+  <div style="font-size:15px;color:#fff;font-weight:600">VARNHOLT · 3D Digital Twin</div>
+  <div id="bar"><i></i></div>
+  <div id="lmsg" data-i="loading"></div>
 </div>
 
-<script>
-/* ================================================================
-   VARNHOLT REFINERY PROCESS SIMULATION WORKSPACE
-   Aspen HYSYS–style interface · Single-file application
-   Developed by Eng. Alaa Mohammed
-   ================================================================ */
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
-// ================================================================
-// 1. EQUIPMENT DATABASE — extracted from project model
-// ================================================================
-const EQUIPMENT_DB = {
-  // Process Equipment
-  process: [
-    { id:'CDU-001', name:'Crude Distillation Unit', type:'column', subtype:'fractionator', zone:'Area-100', tag:'T-1001', modelDerived:true },
-    { id:'VDU-001', name:'Vacuum Distillation Unit', type:'column', subtype:'fractionator', zone:'Area-100', tag:'T-1002', modelDerived:true },
-    { id:'HTU-001', name:'Hydrotreater Unit', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2001', modelDerived:true },
-    { id:'FCC-001', name:'Fluid Catalytic Cracker', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2002', modelDerived:true },
-    { id:'ATU-001', name:'Amine Treatment Unit', type:'column', subtype:'absorber', zone:'Area-300', tag:'T-3001', modelDerived:true },
-    { id:'SRU-001', name:'Sulfur Recovery Unit', type:'reactor', subtype:'conversion', zone:'Area-300', tag:'R-3003', modelDerived:true },
-    { id:'ALK-001', name:'Alkylation Unit', type:'reactor', subtype:'conversion', zone:'Area-400', tag:'R-4001', modelDerived:true },
-    { id:'REF-001', name:'Reformer Unit', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2003', modelDerived:true },
-    { id:'ISOM-001', name:'Isomerization Unit', type:'reactor', subtype:'equilibrium', zone:'Area-400', tag:'R-4002', modelDerived:true },
-    { id:'DHDS-001', name:'Diesel Hydrotreater', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2004', modelDerived:true },
-    { id:'NHT-001', name:'Naphtha Hydrotreater', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2005', modelDerived:true },
-    { id:'GHT-001', name:'Gas Oil Hydrotreater', type:'reactor', subtype:'conversion', zone:'Area-200', tag:'R-2006', modelDerived:true },
-  ],
-  // Separation Equipment
-  separation: [
-    { id:'SEP-001', name:'HP Separator', type:'separator', subtype:'two-phase', zone:'Area-100', tag:'V-1001', modelDerived:true },
-    { id:'SEP-002', name:'LP Separator', type:'separator', subtype:'two-phase', zone:'Area-100', tag:'V-1002', modelDerived:true },
-    { id:'SEP-003', name:'Three-Phase Separator', type:'separator', subtype:'three-phase', zone:'Area-100', tag:'V-1003', modelDerived:true },
-    { id:'KO-001', name:'Knockout Drum', type:'separator', subtype:'knockout', zone:'Area-100', tag:'V-1004', modelDerived:true },
-    { id:'FLASH-001', name:'Flash Drum', type:'separator', subtype:'flash', zone:'Area-200', tag:'V-2001', modelDerived:true },
-    { id:'DEHY-001', name:'Dehydrator', type:'separator', subtype:'absorber', zone:'Area-300', tag:'T-3002', modelDerived:true },
-  ],
-  // Heat Transfer
-  heatTransfer: [
-    { id:'HE-001', name:'Crude Preheat Exchanger', type:'exchanger', subtype:'shell-tube', zone:'Area-100', tag:'E-1001', modelDerived:true },
-    { id:'HE-002', name:'Product Cooler', type:'exchanger', subtype:'shell-tube', zone:'Area-100', tag:'E-1002', modelDerived:true },
-    { id:'HE-003', name:'Reflux Cooler', type:'exchanger', subtype:'shell-tube', zone:'Area-100', tag:'E-1003', modelDerived:true },
-    { id:'HE-004', name:'Feed/Effluent Exchanger', type:'exchanger', subtype:'shell-tube', zone:'Area-200', tag:'E-2001', modelDerived:true },
-    { id:'HE-005', name:'Amine Cooler', type:'exchanger', subtype:'shell-tube', zone:'Area-300', tag:'E-3001', modelDerived:true },
-    { id:'AC-001', name:'Air Cooler Bank A', type:'exchanger', subtype:'air-cooler', zone:'Area-100', tag:'E-1010', modelDerived:true },
-    { id:'AC-002', name:'Air Cooler Bank B', type:'exchanger', subtype:'air-cooler', zone:'Area-200', tag:'E-2010', modelDerived:true },
-    { id:'FURN-001', name:'Crude Heater Furnace', type:'furnace', subtype:'fired-heater', zone:'Area-100', tag:'F-1001', modelDerived:true },
-    { id:'FURN-002', name:'Reformer Furnace', type:'furnace', subtype:'fired-heater', zone:'Area-200', tag:'F-2001', modelDerived:true },
-    { id:'FURN-003', name:'VDU Heater', type:'furnace', subtype:'fired-heater', zone:'Area-100', tag:'F-1002', modelDerived:true },
-    { id:'HEATER-001', name:'Reboiler', type:'exchanger', subtype:'reboiler', zone:'Area-100', tag:'E-1020', modelDerived:true },
-    { id:'HEATER-002', name:'Preheater', type:'exchanger', subtype:'heater', zone:'Area-200', tag:'E-2020', modelDerived:true },
-  ],
-  // Rotating Equipment
-  rotating: [
-    { id:'PUMP-001', name:'Crude Charge Pump', type:'pump', subtype:'centrifugal', zone:'Area-100', tag:'P-1001', modelDerived:true },
-    { id:'PUMP-002', name:'Reflux Pump', type:'pump', subtype:'centrifugal', zone:'Area-100', tag:'P-1002', modelDerived:true },
-    { id:'PUMP-003', name:'Product Transfer Pump', type:'pump', subtype:'centrifugal', zone:'Area-100', tag:'P-1003', modelDerived:true },
-    { id:'PUMP-004', name:'Amine Circulation Pump', type:'pump', subtype:'centrifugal', zone:'Area-300', tag:'P-3001', modelDerived:true },
-    { id:'PUMP-005', name:'Boiler Feed Water Pump', type:'pump', subtype:'centrifugal', zone:'Area-500', tag:'P-5001', modelDerived:true },
-    { id:'PUMP-006', name:'Cooling Water Pump', type:'pump', subtype:'centrifugal', zone:'Area-500', tag:'P-5002', modelDerived:true },
-    { id:'COMP-001', name:'Fuel Gas Compressor', type:'compressor', subtype:'centrifugal', zone:'Area-100', tag:'K-1001', modelDerived:true },
-    { id:'COMP-002', name:'Reflux Gas Compressor', type:'compressor', subtype:'reciprocating', zone:'Area-100', tag:'K-1002', modelDerived:true },
-    { id:'COMP-003', name:'Hydrogen Recycle Compressor', type:'compressor', subtype:'centrifugal', zone:'Area-200', tag:'K-2001', modelDerived:true },
-    { id:'EXP-001', name:'Gas Expander', type:'expander', subtype:'turbine', zone:'Area-100', tag:'K-1010', modelDerived:true },
-  ],
-  // Storage
-  storage: [
-    { id:'TK-001', name:'Crude Oil Storage Tank A', type:'tank', subtype:'floating-roof', zone:'Area-600', tag:'TK-6001', modelDerived:true },
-    { id:'TK-002', name:'Crude Oil Storage Tank B', type:'tank', subtype:'floating-roof', zone:'Area-600', tag:'TK-6002', modelDerived:true },
-    { id:'TK-003', name:'Naphtha Storage Tank', type:'tank', subtype:'fixed-roof', zone:'Area-600', tag:'TK-6010', modelDerived:true },
-    { id:'TK-004', name:'Gasoline Storage Tank', type:'tank', subtype:'floating-roof', zone:'Area-600', tag:'TK-6011', modelDerived:true },
-    { id:'TK-005', name:'Diesel Storage Tank', type:'tank', subtype:'floating-roof', zone:'Area-600', tag:'TK-6012', modelDerived:true },
-    { id:'TK-006', name:'Fuel Oil Storage Tank', type:'tank', subtype:'fixed-roof', zone:'Area-600', tag:'TK-6013', modelDerived:true },
-    { id:'SPH-001', name:'LPG Sphere A', type:'tank', subtype:'sphere', zone:'Area-600', tag:'TK-6020', modelDerived:true },
-    { id:'SPH-002', name:'LPG Sphere B', type:'tank', subtype:'sphere', zone:'Area-600', tag:'TK-6021', modelDerived:true },
-  ],
-  // Utilities
-  utilities: [
-    { id:'UTIL-001', name:'Steam Generator', type:'utility', subtype:'boiler', zone:'Area-500', tag:'U-5001', modelDerived:true },
-    { id:'UTIL-002', name:'Cooling Water System', type:'utility', subtype:'cooling-tower', zone:'Area-500', tag:'U-5002', modelDerived:true },
-    { id:'UTIL-003', name:'Instrument Air Compressor', type:'utility', subtype:'air-compressor', zone:'Area-500', tag:'U-5003', modelDerived:true },
-    { id:'UTIL-004', name:'Nitrogen Generator', type:'utility', subtype:'generator', zone:'Area-500', tag:'U-5004', modelDerived:true },
-    { id:'UTIL-005', name:'Flare System', type:'utility', subtype:'flare', zone:'Area-700', tag:'U-7001', modelDerived:true },
-    { id:'UTIL-006', name:'Wastewater Treatment', type:'utility', subtype:'treatment', zone:'Area-700', tag:'U-7002', modelDerived:true },
-  ],
-  // Safety
-  safety: [
-    { id:'PSV-001', name:'CDU Relief Valve', type:'valve', subtype:'psv', zone:'Area-100', tag:'PSV-1001', modelDerived:true },
-    { id:'PSV-002', name:'VDU Relief Valve', type:'valve', subtype:'psv', zone:'Area-100', tag:'PSV-1002', modelDerived:true },
-    { id:'PSV-003', name:'Reactor Relief Valve', type:'valve', subtype:'psv', zone:'Area-200', tag:'PSV-2001', modelDerived:true },
-  ],
-  // Infrastructure
-  infrastructure: [
-    { id:'BLDG-001', name:'Control Room', type:'building', subtype:'control', zone:'Area-800', tag:'B-8001', modelDerived:true },
-    { id:'BLDG-002', name:'Substation', type:'building', subtype:'electrical', zone:'Area-800', tag:'B-8002', modelDerived:true },
-    { id:'PIPE-001', name:'Main Pipe Rack', type:'infrastructure', subtype:'pipe-rack', zone:'Area-900', tag:'PR-9001', modelDerived:true },
-  ]
+/* ---------- CONFIG: model variants (same refinery, different quality). The first one that loads is used ---------- */
+const GLB_FILES = [
+  'refinery-meshopt-webp-q82-optimized.glb.gz',
+  'refinery-meshopt-webp-optimized.glb.gz',
+  'refinery-meshopt-webp-simplified-e005-meshopt.glb.gz'
+];
+
+/* ---------- i18n ---------- */
+const I18N = {
+  ar:{t3d:'🌐 التوأم ثلاثي الأبعاد',tpid:'⚙ مخطط P&ID',walk:'🚶 وضع المشي',exit:'خروج من وضع المشي',
+      hint:'اسحب/المس المشهد للنظر · أسهم النظر · WASD/الأسهم للحركة',mouse:'نظر بالماوس',panels:'اللوحات',
+      loading:'جارٍ تحميل النموذج…',back:'فشل التحميل: '},
+  en:{t3d:'🌐 3D Twin',tpid:'⚙ P&ID',walk:'🚶 Walk Mode',exit:'EXIT WALK MODE',
+      hint:'Drag or touch scene · look arrows · WASD/arrow keys move',mouse:'Mouse look',panels:'Panels',
+      loading:'Loading model…',back:'Failed to load: '}
 };
+let lang='ar';
+try{lang=localStorage.getItem('vh-lang')||'ar'}catch(e){}
+const T=k=>I18N[lang][k];
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=T(n.dataset.i));
+  document.getElementById('btnLang').textContent=lang==='ar'?'EN':'عربي';
+  try{localStorage.setItem('vh-lang',lang)}catch(e){}
+}
+document.getElementById('btnLang').onclick=()=>{lang=lang==='ar'?'en':'ar';applyLang()};
+applyLang();
 
-// ================================================================
-// 2. SVG SYMBOL LIBRARY — ISA-5.1 / P&ID style
-// ================================================================
-const SYMBOLS = {
-  pump(w=60,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="30" cy="30" r="18" fill="none" stroke="#4fc3f7" stroke-width="1.5"/>
-      <polygon points="30,18 42,36 18,36" fill="#4fc3f7" opacity="0.3" stroke="#4fc3f7" stroke-width="1"/>
-      <line x1="12" y1="30" x2="0" y2="30" stroke="#4fc3f7" stroke-width="1.5"/>
-      <line x1="48" y1="30" x2="60" y2="30" stroke="#4fc3f7" stroke-width="1.5"/>
-      <circle cx="30" cy="30" r="3" fill="#4fc3f7"/>
-    </svg>`;
-  },
-  compressor(w=60,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="30" cy="30" r="18" fill="none" stroke="#81c784" stroke-width="1.5"/>
-      <polygon points="30,16 38,24 30,32 22,24" fill="#81c784" opacity="0.3" stroke="#81c784" stroke-width="1"/>
-      <polygon points="30,28 38,36 30,44 22,36" fill="#81c784" opacity="0.3" stroke="#81c784" stroke-width="1"/>
-      <line x1="12" y1="30" x2="0" y2="30" stroke="#81c784" stroke-width="1.5"/>
-      <line x1="48" y1="30" x2="60" y2="30" stroke="#81c784" stroke-width="1.5"/>
-    </svg>`;
-  },
-  expander(w=60,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="30" cy="30" r="18" fill="none" stroke="#ffb74d" stroke-width="1.5"/>
-      <polygon points="22,22 38,22 30,38" fill="#ffb74d" opacity="0.3" stroke="#ffb74d" stroke-width="1"/>
-      <line x1="12" y1="30" x2="0" y2="30" stroke="#ffb74d" stroke-width="1.5"/>
-      <line x1="48" y1="30" x2="60" y2="30" stroke="#ffb74d" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'shell-tube'(w=80,h=50){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="10" width="60" height="30" rx="4" fill="none" stroke="#fff176" stroke-width="1.5"/>
-      <line x1="15" y1="18" x2="65" y2="18" stroke="#fff176" stroke-width="0.8" opacity="0.5"/>
-      <line x1="15" y1="25" x2="65" y2="25" stroke="#fff176" stroke-width="0.8" opacity="0.5"/>
-      <line x1="15" y1="32" x2="65" y2="32" stroke="#fff176" stroke-width="0.8" opacity="0.5"/>
-      <line x1="0" y1="18" x2="10" y2="18" stroke="#fff176" stroke-width="1.5"/>
-      <line x1="70" y1="18" x2="80" y2="18" stroke="#fff176" stroke-width="1.5"/>
-      <line x1="0" y1="32" x2="10" y2="32" stroke="#ff8a65" stroke-width="1.5"/>
-      <line x1="70" y1="32" x2="80" y2="32" stroke="#ff8a65" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'air-cooler'(w=80,h=50){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="20" width="60" height="15" rx="2" fill="none" stroke="#fff176" stroke-width="1.5"/>
-      <line x1="15" y1="25" x2="65" y2="25" stroke="#fff176" stroke-width="0.8"/>
-      <line x1="15" y1="30" x2="65" y2="30" stroke="#fff176" stroke-width="0.8"/>
-      <path d="M 25 15 L 30 20 M 35 15 L 40 20 M 45 15 L 50 20 M 55 15 L 60 20" stroke="#fff176" stroke-width="1" fill="none"/>
-      <line x1="0" y1="27" x2="10" y2="27" stroke="#fff176" stroke-width="1.5"/>
-      <line x1="70" y1="27" x2="80" y2="27" stroke="#fff176" stroke-width="1.5"/>
-    </svg>`;
-  },
-  heater(w=80,h=50){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="40" cy="25" r="15" fill="none" stroke="#ff8a65" stroke-width="1.5"/>
-      <path d="M 33 25 Q 36 20 40 25 Q 44 30 47 25" stroke="#ff8a65" stroke-width="1.2" fill="none"/>
-      <line x1="0" y1="25" x2="25" y2="25" stroke="#ff8a65" stroke-width="1.5"/>
-      <line x1="55" y1="25" x2="80" y2="25" stroke="#ff8a65" stroke-width="1.5"/>
-    </svg>`;
-  },
-  furnace(w=80,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="15" y="10" width="50" height="40" rx="3" fill="none" stroke="#ff5722" stroke-width="1.5"/>
-      <path d="M 25 45 Q 30 35 35 45 Q 40 35 45 45 Q 50 35 55 45" stroke="#ff5722" stroke-width="1.2" fill="none"/>
-      <path d="M 30 40 L 30 25 M 40 40 L 40 20 M 50 40 L 50 25" stroke="#ff5722" stroke-width="1" opacity="0.6"/>
-      <line x1="0" y1="25" x2="15" y2="25" stroke="#ff5722" stroke-width="1.5"/>
-      <line x1="65" y1="25" x2="80" y2="25" stroke="#ff5722" stroke-width="1.5"/>
-    </svg>`;
-  },
-  column(w=50,h=100){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="5" width="30" height="90" rx="3" fill="none" stroke="#ce93d8" stroke-width="1.5"/>
-      <line x1="10" y1="20" x2="40" y2="20" stroke="#ce93d8" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="35" x2="40" y2="35" stroke="#ce93d8" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="50" x2="40" y2="50" stroke="#ce93d8" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="65" x2="40" y2="65" stroke="#ce93d8" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="80" x2="40" y2="80" stroke="#ce93d8" stroke-width="0.8" opacity="0.5"/>
-      <line x1="0" y1="50" x2="10" y2="50" stroke="#ce93d8" stroke-width="1.5"/>
-      <line x1="40" y1="20" x2="50" y2="20" stroke="#ce93d8" stroke-width="1.5"/>
-      <line x1="40" y1="50" x2="50" y2="50" stroke="#ce93d8" stroke-width="1.5"/>
-      <line x1="40" y1="80" x2="50" y2="80" stroke="#ce93d8" stroke-width="1.5"/>
-      <line x1="10" y1="95" x2="0" y2="95" stroke="#ce93d8" stroke-width="1.5"/>
-    </svg>`;
-  },
-  absorber(w=50,h=100){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="5" width="30" height="90" rx="3" fill="none" stroke="#80cbc4" stroke-width="1.5"/>
-      <line x1="10" y1="20" x2="40" y2="20" stroke="#80cbc4" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="35" x2="40" y2="35" stroke="#80cbc4" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="50" x2="40" y2="50" stroke="#80cbc4" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="65" x2="40" y2="65" stroke="#80cbc4" stroke-width="0.8" opacity="0.5"/>
-      <line x1="10" y1="80" x2="40" y2="80" stroke="#80cbc4" stroke-width="0.8" opacity="0.5"/>
-      <line x1="0" y1="90" x2="10" y2="90" stroke="#80cbc4" stroke-width="1.5"/>
-      <line x1="40" y1="10" x2="50" y2="10" stroke="#80cbc4" stroke-width="1.5"/>
-      <line x1="0" y1="10" x2="10" y2="10" stroke="#80cbc4" stroke-width="1.5"/>
-      <line x1="40" y1="90" x2="50" y2="90" stroke="#80cbc4" stroke-width="1.5"/>
-    </svg>`;
-  },
-  reactor(w=60,h=80){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="5" width="40" height="70" rx="5" fill="none" stroke="#ef5350" stroke-width="1.5"/>
-      <circle cx="30" cy="30" r="8" fill="none" stroke="#ef5350" stroke-width="1" opacity="0.6"/>
-      <circle cx="30" cy="30" r="4" fill="#ef5350" opacity="0.3"/>
-      <circle cx="22" cy="50" r="5" fill="none" stroke="#ef5350" stroke-width="0.8" opacity="0.5"/>
-      <circle cx="38" cy="50" r="5" fill="none" stroke="#ef5350" stroke-width="0.8" opacity="0.5"/>
-      <line x1="0" y1="25" x2="10" y2="25" stroke="#ef5350" stroke-width="1.5"/>
-      <line x1="50" y1="25" x2="60" y2="25" stroke="#ef5350" stroke-width="1.5"/>
-      <line x1="10" y1="75" x2="0" y2="75" stroke="#ef5350" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'two-phase'(w=80,h=50){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="5" y="10" width="70" height="30" rx="15" fill="none" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="5" y1="28" x2="75" y2="28" stroke="#90caf9" stroke-width="0.8" stroke-dasharray="3,2"/>
-      <line x1="0" y1="20" x2="5" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="75" y1="20" x2="80" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="40" y1="40" x2="40" y2="50" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="40" y1="10" x2="40" y2="0" stroke="#90caf9" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'three-phase'(w=90,h=55){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="5" y="10" width="80" height="35" rx="17" fill="none" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="5" y1="25" x2="85" y2="25" stroke="#90caf9" stroke-width="0.8" stroke-dasharray="3,2"/>
-      <line x1="5" y1="35" x2="85" y2="35" stroke="#90caf9" stroke-width="0.8" stroke-dasharray="3,2"/>
-      <line x1="0" y1="20" x2="5" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="85" y1="20" x2="90" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="30" y1="45" x2="30" y2="55" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="60" y1="45" x2="60" y2="55" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="45" y1="10" x2="45" y2="0" stroke="#90caf9" stroke-width="1.5"/>
-    </svg>`;
-  },
-  knockout(w=70,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="5" width="50" height="50" rx="8" fill="none" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="10" y1="35" x2="60" y2="35" stroke="#90caf9" stroke-width="0.8" stroke-dasharray="3,2"/>
-      <line x1="0" y1="20" x2="10" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="60" y1="20" x2="70" y2="20" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="35" y1="55" x2="35" y2="60" stroke="#90caf9" stroke-width="1.5"/>
-    </svg>`;
-  },
-  flash(w=70,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="5" width="50" height="50" rx="6" fill="none" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="10" y1="30" x2="60" y2="30" stroke="#90caf9" stroke-width="0.8" stroke-dasharray="3,2"/>
-      <line x1="0" y1="25" x2="10" y2="25" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="60" y1="15" x2="70" y2="15" stroke="#90caf9" stroke-width="1.5"/>
-      <line x1="35" y1="55" x2="35" y2="60" stroke="#90caf9" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'floating-roof'(w=70,h=70){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="35" cy="55" rx="28" ry="8" fill="none" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="7" y1="55" x2="7" y2="20" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="63" y1="55" x2="63" y2="20" stroke="#a5d6a7" stroke-width="1.5"/>
-      <ellipse cx="35" cy="20" rx="28" ry="8" fill="none" stroke="#a5d6a7" stroke-width="1.5"/>
-      <ellipse cx="35" cy="28" rx="24" ry="6" fill="none" stroke="#a5d6a7" stroke-width="0.8" stroke-dasharray="2,2"/>
-      <line x1="35" y1="20" x2="35" y2="10" stroke="#a5d6a7" stroke-width="1"/>
-      <line x1="0" y1="40" x2="7" y2="40" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="63" y1="40" x2="70" y2="40" stroke="#a5d6a7" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'fixed-roof'(w=70,h=70){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="35" cy="55" rx="28" ry="8" fill="none" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="7" y1="55" x2="7" y2="25" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="63" y1="55" x2="63" y2="25" stroke="#a5d6a7" stroke-width="1.5"/>
-      <path d="M 7 25 Q 35 5 63 25" fill="none" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="0" y1="40" x2="7" y2="40" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="63" y1="40" x2="70" y2="40" stroke="#a5d6a7" stroke-width="1.5"/>
-    </svg>`;
-  },
-  sphere(w=70,h=70){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="35" cy="35" r="25" fill="none" stroke="#a5d6a7" stroke-width="1.5"/>
-      <ellipse cx="35" cy="35" rx="25" ry="8" fill="none" stroke="#a5d6a7" stroke-width="0.8" opacity="0.5"/>
-      <line x1="35" y1="10" x2="35" y2="5" stroke="#a5d6a7" stroke-width="1"/>
-      <line x1="25" y1="58" x2="20" y2="65" stroke="#a5d6a7" stroke-width="1.2"/>
-      <line x1="45" y1="58" x2="50" y2="65" stroke="#a5d6a7" stroke-width="1.2"/>
-      <line x1="0" y1="35" x2="10" y2="35" stroke="#a5d6a7" stroke-width="1.5"/>
-      <line x1="60" y1="35" x2="70" y2="35" stroke="#a5d6a7" stroke-width="1.5"/>
-    </svg>`;
-  },
-  valve(w=40,h=30){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="5,5 20,15 5,25" fill="none" stroke="#ffcc80" stroke-width="1.5"/>
-      <polygon points="35,5 20,15 35,25" fill="none" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="0" y1="15" x2="5" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="35" y1="15" x2="40" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="20" y1="15" x2="20" y2="2" stroke="#ffcc80" stroke-width="1"/>
-      <line x1="15" y1="2" x2="25" y2="2" stroke="#ffcc80" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'control-valve'(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="5,15 20,25 5,35" fill="none" stroke="#ffcc80" stroke-width="1.5"/>
-      <polygon points="35,15 20,25 35,35" fill="none" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="0" y1="25" x2="5" y2="25" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="35" y1="25" x2="40" y2="25" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="20" y1="25" x2="20" y2="10" stroke="#ffcc80" stroke-width="1"/>
-      <circle cx="20" cy="6" r="4" fill="none" stroke="#ffcc80" stroke-width="1"/>
-    </svg>`;
-  },
-  psv(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="5,20 20,30 5,40" fill="none" stroke="#f44336" stroke-width="1.5"/>
-      <polygon points="35,20 20,30 35,40" fill="none" stroke="#f44336" stroke-width="1.5"/>
-      <line x1="0" y1="30" x2="5" y2="30" stroke="#f44336" stroke-width="1.5"/>
-      <line x1="35" y1="30" x2="40" y2="30" stroke="#f44336" stroke-width="1.5"/>
-      <path d="M 15 15 L 20 10 L 25 15" fill="none" stroke="#f44336" stroke-width="1.2"/>
-      <line x1="20" y1="10" x2="20" y2="5" stroke="#f44336" stroke-width="1"/>
-    </svg>`;
-  },
-  'gate-valve'(w=40,h=30){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="5,5 20,15 5,25" fill="#ffcc80" opacity="0.3" stroke="#ffcc80" stroke-width="1.5"/>
-      <polygon points="35,5 20,15 35,25" fill="#ffcc80" opacity="0.3" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="0" y1="15" x2="5" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="35" y1="15" x2="40" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-    </svg>`;
-  },
-  'check-valve'(w=40,h=30){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="5,5 20,15 5,25" fill="#ffcc80" opacity="0.3" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="20" y1="5" x2="20" y2="25" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="0" y1="15" x2="5" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-      <line x1="20" y1="15" x2="40" y2="15" stroke="#ffcc80" stroke-width="1.5"/>
-    </svg>`;
-  },
-  mixer(w=50,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="25" cy="20" r="14" fill="none" stroke="#b0bec5" stroke-width="1.5"/>
-      <text x="25" y="24" text-anchor="middle" font-size="10" fill="#b0bec5" font-family="Consolas">M</text>
-      <line x1="0" y1="12" x2="11" y2="12" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="0" y1="28" x2="11" y2="28" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="39" y1="20" x2="50" y2="20" stroke="#b0bec5" stroke-width="1.5"/>
-    </svg>`;
-  },
-  splitter(w=50,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="25" cy="20" r="14" fill="none" stroke="#b0bec5" stroke-width="1.5"/>
-      <text x="25" y="24" text-anchor="middle" font-size="10" fill="#b0bec5" font-family="Consolas">S</text>
-      <line x1="0" y1="20" x2="11" y2="20" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="39" y1="12" x2="50" y2="12" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="39" y1="28" x2="50" y2="28" stroke="#b0bec5" stroke-width="1.5"/>
-    </svg>`;
-  },
-  tee(w=50,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="25" cy="20" r="14" fill="none" stroke="#b0bec5" stroke-width="1.5"/>
-      <text x="25" y="24" text-anchor="middle" font-size="10" fill="#b0bec5" font-family="Consolas">T</text>
-      <line x1="0" y1="20" x2="11" y2="20" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="39" y1="20" x2="50" y2="20" stroke="#b0bec5" stroke-width="1.5"/>
-      <line x1="25" y1="6" x2="25" y2="0" stroke="#b0bec5" stroke-width="1.5"/>
-    </svg>`;
-  },
-  instrument(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="20" r="14" fill="#1e1e1e" stroke="#fff" stroke-width="1.5"/>
-      <text x="20" y="24" text-anchor="middle" font-size="9" fill="#fff" font-family="Consolas" font-weight="bold">PI</text>
-    </svg>`;
-  },
-  'instrument-ti'(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="20" r="14" fill="#1e1e1e" stroke="#fff" stroke-width="1.5"/>
-      <text x="20" y="24" text-anchor="middle" font-size="9" fill="#fff" font-family="Consolas" font-weight="bold">TI</text>
-    </svg>`;
-  },
-  'instrument-fi'(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="20" r="14" fill="#1e1e1e" stroke="#fff" stroke-width="1.5"/>
-      <text x="20" y="24" text-anchor="middle" font-size="9" fill="#fff" font-family="Consolas" font-weight="bold">FI</text>
-    </svg>`;
-  },
-  'instrument-li'(w=40,h=40){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="20" r="14" fill="#1e1e1e" stroke="#fff" stroke-width="1.5"/>
-      <text x="20" y="24" text-anchor="middle" font-size="9" fill="#fff" font-family="Consolas" font-weight="bold">LI</text>
-    </svg>`;
-  },
-  flare(w=50,h=60){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="25" y1="55" x2="25" y2="20" stroke="#ff5722" stroke-width="2"/>
-      <path d="M 15 20 Q 25 5 35 20" fill="#ff5722" opacity="0.4" stroke="#ff5722" stroke-width="1"/>
-      <path d="M 18 20 Q 25 10 32 20" fill="#ff9800" opacity="0.5"/>
-      <line x1="15" y1="55" x2="35" y2="55" stroke="#ff5722" stroke-width="1.5"/>
-      <line x1="0" y1="40" x2="25" y2="40" stroke="#ff5722" stroke-width="1.5"/>
-    </svg>`;
-  },
-  utility(w=50,h=50){
-    return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="10" y="10" width="30" height="30" rx="3" fill="none" stroke="#78909c" stroke-width="1.5"/>
-      <text x="25" y="30" text-anchor="middle" font-size="10" fill="#78909c" font-family="Consolas">U</text>
-      <line x1="0" y1="25" x2="10" y2="25" stroke="#78909c" stroke-width="1.5"/>
-      <line x1="40" y1="25" x2="50" y2="25" stroke="#78909c" stroke-width="1.5"/>
-    </svg>`;
+/* ---------- Three.js scene (single, permanent render loop) ---------- */
+const canvas=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fb8d0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1,2,1.2);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,10000);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;
+const root=new THREE.Group();scene.add(root);
+const world={box:new THREE.Box3(),size:100,groundY:0,floorY:0,bounds:new THREE.Box3(),home:null};
+
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- Loading: fetch (with progress) -> gunzip -> parse ---------- */
+async function fetchBuf(url,onProg){
+  const r=await fetch(url);
+  if(!r.ok)throw new Error(url+' ('+r.status+')');
+  const total=+r.headers.get('content-length')||0;
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg(got,total)}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}
+  return out.buffer;
+}
+async function gunzip(buf){
+  const u=new Uint8Array(buf,0,2);
+  if(u[0]===0x1f&&u[1]===0x8b){
+    const ds=new DecompressionStream('gzip');
+    return new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
   }
+  return buf; // server already decompressed it
+}
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const parse=b=>new Promise((res,rej)=>loader.parse(b,'',res,rej));
+
+async function loadAll(){
+  const bar=document.querySelector('#bar i');
+  let last=null;
+  for(const f of GLB_FILES){
+    try{
+      const raw=await fetchBuf(f,(g,t)=>{bar.style.width=(t?g/t*80:40)+'%'});
+      bar.style.width='88%';
+      const buf=await gunzip(raw);bar.style.width='94%';
+      const gltf=await parse(buf);bar.style.width='100%';
+      root.add(gltf.scene);frameWorld();return;
+    }catch(e){console.warn('model failed:',f,e);last=e}
+  }
+  throw last;
+}
+function frameWorld(){
+  world.box.setFromObject(root);
+  const s=world.box.getSize(new THREE.Vector3()),c=world.box.getCenter(new THREE.Vector3());
+  world.size=Math.max(s.x,s.y,s.z,1);world.groundY=world.box.min.y;
+  root.updateMatrixWorld(true);detectFloor();
+  camera.near=world.size/5000;camera.far=world.size*30;camera.updateProjectionMatrix();
+  const g=new THREE.GridHelper(world.size*3,60,0x667788,0x8899aa);g.position.set(c.x,world.floorY+world.size*.0003,c.z);
+  g.material.transparent=true;g.material.opacity=.35;scene.add(g);
+  camera.position.set(c.x+world.size*.8,c.y+world.size*.55,c.z+world.size*.8);
+  controls.target.copy(c);controls.minDistance=world.size*.02;controls.maxDistance=world.size*4;
+  controls.maxPolarAngle=Math.PI*.495;controls.update();
+}
+
+/* ---------- Plant floor & walk bounds ---------- */
+function detectFloor(){
+  // plant floor = the largest flat, wide mesh (ground slab); its top surface is the walking level
+  const W=world.box.max.x-world.box.min.x,D=world.box.max.z-world.box.min.z,b=new THREE.Box3();
+  let best=null,area=0;
+  root.traverse(o=>{
+    if(!o.isMesh)return;b.setFromObject(o);
+    const dx=b.max.x-b.min.x,dz=b.max.z-b.min.z,dy=b.max.y-b.min.y;
+    if(dx>=.35*W&&dz>=.35*D&&dy<=.03*world.size&&dx*dz>area){area=dx*dz;best=b.clone()}
+  });
+  world.floorY=best?best.max.y:world.box.min.y;
+  world.bounds=(best||world.box).clone();
+  const m=world.size*.01;
+  world.bounds.min.x+=m;world.bounds.max.x-=m;world.bounds.min.z+=m;world.bounds.max.z-=m;
+}
+const rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0),rcO=new THREE.Vector3();
+function sampleFloor(fromY){
+  // ray from just above the feet: finds the surface under us (floor, platform, ramp) without climbing roofs
+  rcO.set(camera.position.x,fromY+eye()*.5,camera.position.z);
+  rc.set(rcO,DOWN);rc.far=eye()*4;
+  const hit=rc.intersectObject(root,true)[0];
+  return hit?Math.max(hit.point.y,world.floorY):world.floorY;
+}
+
+/* ---------- Walk mode ---------- */
+const walk={floor:0,timer:0,on:false,yaw:0,pitch:0,keys:new Set(),held:new Set(),mult:1,mouseLook:false,saved:null,drag:null};
+const eye=()=>Math.min(Math.max(world.size/450,.4),3);
+function enterWalk(){
+  if(walk.on)return;
+  walk.saved={pos:camera.position.clone(),target:controls.target.clone()};
+  const d=new THREE.Vector3();camera.getWorldDirection(d);
+  walk.yaw=Math.atan2(-d.x,-d.z);walk.pitch=0;
+  const bb=world.bounds,bs=bb.getSize(new THREE.Vector3());
+  camera.position.set(bb.max.x-bs.x*.12,world.floorY+eye(),bb.max.z-bs.z*.12);
+  walk.yaw=Math.atan2(-(bb.min.x+bs.x/2-camera.position.x),-(bb.min.z+bs.z/2-camera.position.z));
+  walk.floor=sampleFloor(world.floorY);walk.timer=0;
+  camera.position.y=walk.floor+eye();
+  camera.rotation.order='YXZ';
+  controls.enabled=false;walk.on=true;
+  document.body.classList.add('walking');
+  document.getElementById('pidWrap').classList.remove('on');
+  canvas.focus();
+}
+function exitWalk(){
+  if(!walk.on)return;
+  walk.on=false;walk.keys.clear();walk.held.clear();walk.drag=null;walk.mouseLook=false;
+  if(document.pointerLockElement)document.exitPointerLock();
+  document.getElementById('btnMouse').classList.remove('on');
+  document.body.classList.remove('walking','nopanels');
+  document.getElementById('btnPanels').classList.add('on');
+  camera.rotation.order='XYZ';
+  camera.position.copy(walk.saved.pos);
+  controls.target.copy(walk.saved.target);
+  controls.enabled=true;controls.update();
+  setTab('3d');
+}
+function applyWalk(dt){
+  const sp=world.size*.02*walk.mult,k=walk.keys,h=walk.held;
+  const f=(k.has('KeyW')||k.has('ArrowUp')||h.has('f'))-(k.has('KeyS')||k.has('ArrowDown')||h.has('b'));
+  const r=(k.has('KeyD')||k.has('ArrowRight'))-(k.has('KeyA')||k.has('ArrowLeft'));
+  const turn=(h.has('ll')?1:0)-(h.has('lr')?1:0)+(h.has('a')?1:0)-(h.has('d')?1:0);
+  walk.yaw+=turn*1.4*dt;
+  if(h.has('lu'))walk.pitch+=1.2*dt;
+  if(h.has('ld'))walk.pitch-=1.2*dt;
+  walk.pitch=Math.max(-1.4,Math.min(1.4,walk.pitch));
+  const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
+  camera.position.x+=(-sy*f+cy*r)*sp*dt;
+  camera.position.z+=(-cy*f-sy*r)*sp*dt;
+  const bb=world.bounds;
+  camera.position.x=Math.min(Math.max(camera.position.x,bb.min.x),bb.max.x);
+  camera.position.z=Math.min(Math.max(camera.position.z,bb.min.z),bb.max.z);
+  walk.timer+=dt;
+  if(walk.timer>.08){walk.timer=0;walk.floor=sampleFloor(camera.position.y-eye())}
+  camera.position.y+=(walk.floor+eye()-camera.position.y)*Math.min(1,dt*10);
+  camera.rotation.set(walk.pitch,walk.yaw,0);
+}
+addEventListener('keydown',e=>{
+  if(!walk.on||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+  walk.keys.add(e.code);
+});
+addEventListener('keyup',e=>walk.keys.delete(e.code));
+addEventListener('blur',()=>{walk.keys.clear();walk.held.clear()});
+// drag / touch look
+canvas.addEventListener('pointerdown',e=>{
+  if(!walk.on)return;
+  if(walk.mouseLook&&e.pointerType==='mouse'){canvas.requestPointerLock?.();return}
+  walk.drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!walk.on)return;
+  if(document.pointerLockElement===canvas){walk.yaw-=e.movementX*.0025;walk.pitch-=e.movementY*.0025;return}
+  if(!walk.drag)return;
+  walk.yaw-=(e.clientX-walk.drag.x)*.004;walk.pitch-=(e.clientY-walk.drag.y)*.004;
+  walk.drag={x:e.clientX,y:e.clientY};
+});
+const endDrag=()=>{walk.drag=null};
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+// Esc releases pointer lock -> only turn the toggle off; nothing else stops
+document.addEventListener('pointerlockchange',()=>{
+  if(!document.pointerLockElement&&walk.mouseLook){walk.mouseLook=false;document.getElementById('btnMouse').classList.remove('on')}
+});
+// on-screen hold buttons
+document.querySelectorAll('#walk [data-look],#walk [data-mv]').forEach(b=>{
+  const id=b.dataset.look?'l'+b.dataset.look:b.dataset.mv;
+  const on=e=>{e.preventDefault();walk.held.add(id)},off=()=>walk.held.delete(id);
+  b.addEventListener('pointerdown',on);
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));
+});
+document.getElementById('btnMouse').onclick=e=>{
+  walk.mouseLook=!walk.mouseLook;e.currentTarget.classList.toggle('on',walk.mouseLook);
+  if(!walk.mouseLook&&document.pointerLockElement)document.exitPointerLock();
 };
-
-// ================================================================
-// 3. STREAM & EQUIPMENT INSTANCES (runtime)
-// ================================================================
-let streams = {};
-let equipmentInstances = {};
-let flowsheets = {};
-let activeFlowsheet = 'main';
-let selectedObject = null;
-let simulationState = 'idle'; // idle, running, converged, error
-let zoom = 1;
-let panX = 0, panY = 0;
-let isPanning = false;
-let panStart = {x:0,y:0};
-let currentTool = 'select';
-let connectSource = null;
-let showGrid = true;
-
-// Default components
-const DEFAULT_COMPONENTS = ['Methane','Ethane','Propane','n-Butane','i-Butane','n-Pentane','n-Hexane','Benzene','Toluene','Water','H2S','Hydrogen'];
-
-// ================================================================
-// 4. SIMULATION ENGINE
-// ================================================================
-const SimEngine = {
-  createStream(id, opts={}){
-    streams[id] = {
-      id,
-      tag: opts.tag || `S-${id}`,
-      name: opts.name || `Stream ${id}`,
-      temperature: opts.temperature ?? 25,
-      pressure: opts.pressure ?? 1.013,
-      massFlow: opts.massFlow ?? 1000,
-      molarFlow: opts.molarFlow ?? null,
-      molecularWeight: opts.molecularWeight ?? 100,
-      density: opts.density ?? 800,
-      volumeFlow: opts.volumeFlow ?? null,
-      vaporFraction: opts.vaporFraction ?? 0,
-      enthalpy: opts.enthalpy ?? 0,
-      composition: opts.composition || this.defaultComposition(),
-      source: opts.source || 'simulated',
-      connectedTo: opts.connectedTo || []
-    };
-    this.updateDerived(id);
-    return streams[id];
-  },
-
-  defaultComposition(){
-    const c = {};
-    DEFAULT_COMPONENTS.forEach((comp,i)=>{
-      c[comp] = i===0 ? 40 : i===1 ? 20 : i===2 ? 15 : i===3 ? 8 : i===4 ? 4 : i===5 ? 4 : i===6 ? 3 : i===7 ? 2 : i===8 ? 2 : i===9 ? 1 : i===10 ? 0.5 : 0.5;
-    });
-    const sum = Object.values(c).reduce((a,b)=>a+b,0);
-    Object.keys(c).forEach(k=> c[k] = +(c[k]/sum*100).toFixed(2));
-    return c;
-  },
-
-  updateDerived(id){
-    const s = streams[id];
-    if(!s) return;
-    if(!s.molarFlow && s.massFlow && s.molecularWeight) s.molarFlow = +(s.massFlow / s.molecularWeight).toFixed(2);
-    if(!s.volumeFlow && s.massFlow && s.density) s.volumeFlow = +(s.massFlow / s.density).toFixed(2);
-    // Simplified enthalpy: Cp * T (Cp ~ 2.2 kJ/kg·C for hydrocarbon mix)
-    s.enthalpy = +(2.2 * s.temperature).toFixed(1);
-  },
-
-  createEquipment(id, type, opts={}){
-    const base = {
-      id, type,
-      tag: opts.tag || `${type.toUpperCase().slice(0,3)}-${id}`,
-      name: opts.name || `${type} ${id}`,
-      status: 'running',
-      zone: opts.zone || 'Area-100',
-      source: opts.source || 'model-derived',
-      x: opts.x || 100, y: opts.y || 100,
-      parameters: {},
-      connections: { inlet:[], outlet:[] },
-      performance: {}
-    };
-    // Type-specific defaults
-    if(type==='pump'){
-      base.parameters = { suctionPressure:1.0, dischargePressure:15.0, flowRate:500, efficiency:75, power:null };
-    } else if(type==='compressor'){
-      base.parameters = { suctionPressure:1.0, dischargePressure:30.0, inletTemp:30, outletTemp:null, compressionRatio:30, power:null, efficiency:72 };
-    } else if(type==='exchanger' || type==='shell-tube' || type==='air-cooler'){
-      base.parameters = { hotInletTemp:200, hotOutletTemp:80, coldInletTemp:30, coldOutletTemp:120, hotFlow:1000, coldFlow:1200, heatDuty:null, LMTD:null, pressureDrop:0.5 };
-    } else if(type==='heater' || type==='furnace'){
-      base.parameters = { inletTemp:150, outletTemp:350, flowRate:2000, heatDuty:null, fuelConsumption:null, thermalEfficiency:85 };
-    } else if(type==='column' || type==='fractionator' || type==='absorber'){
-      base.parameters = { stages:30, feedStage:15, topPressure:1.5, bottomPressure:2.0, refluxRatio:3.0, feedTemp:200, overheadProduct:null, bottomProduct:null };
-    } else if(type==='reactor' || type==='conversion' || type==='equilibrium'){
-      base.parameters = { inletTemp:300, outletTemp:380, pressure:20.0, conversion:85, heatDuty:null };
-    } else if(type==='separator' || type==='two-phase' || type==='three-phase' || type==='flash' || type==='knockout'){
-      base.parameters = { pressure:5.0, temperature:60, gasFlow:null, liquidFlow:null, waterFlow:null, vaporFraction:0.3 };
-    } else if(type==='tank'){
-      base.parameters = { volume:50000, level:65, temperature:40, pressure:0.1 };
-    } else if(type==='valve' || type==='psv' || type==='control-valve'){
-      base.parameters = { inletPressure:10, outletPressure:5, flowRate:500, setPressure:12, status:'open' };
-    } else if(type==='mixer' || type==='splitter' || type==='tee'){
-      base.parameters = {};
-    } else if(type==='utility'){
-      base.parameters = { capacity:1000, load:750, efficiency:90 };
-    }
-    equipmentInstances[id] = base;
-    return base;
-  },
-
-  calculatePump(eq){
-    const p = eq.parameters;
-    const dp = p.dischargePressure - p.suctionPressure;
-    const power = (p.flowRate * dp * 100) / (p.efficiency/100 * 3600); // kW simplified
-    p.differentialPressure = +dp.toFixed(2);
-    p.power = +power.toFixed(1);
-    eq.performance = { power_kW: p.power, head_m: +(dp*10.2).toFixed(1), status:'running' };
-  },
-
-  calculateCompressor(eq){
-    const p = eq.parameters;
-    const ratio = p.dischargePressure / p.suctionPressure;
-    // Simplified: T2 = T1 * (P2/P1)^((k-1)/k), k=1.3 for hydrocarbon gas
-    const k = 1.3;
-    const t2 = (p.inletTemp+273.15) * Math.pow(ratio, (k-1)/k) - 273.15;
-    const power = 50 * ratio * 0.5; // simplified
-    p.compressionRatio = +ratio.toFixed(2);
-    p.outletTemp = +t2.toFixed(1);
-    p.power = +power.toFixed(1);
-    eq.performance = { power_kW:p.power, outletTemp_C:p.outletTemp, ratio:p.compressionRatio };
-  },
-
-  calculateExchanger(eq){
-    const p = eq.parameters;
-    const dtHot = p.hotInletTemp - p.hotOutletTemp;
-    const dtCold = p.coldOutletTemp - p.coldInletTemp;
-    // LMTD
-    const dt1 = p.hotInletTemp - p.coldOutletTemp;
-    const dt2 = p.hotOutletTemp - p.coldInletTemp;
-    const LMTD = (dt1 - dt2) / Math.log(dt1/dt2);
-    const duty = p.hotFlow * 2.2 * dtHot; // Cp~2.2
-    p.heatDuty = +duty.toFixed(0);
-    p.LMTD = +LMTD.toFixed(1);
-    eq.performance = { heatDuty_kW:p.heatDuty, LMTD_C:p.LMTD, effectiveness:+(dtCold/(p.hotInletTemp-p.coldInletTemp)*100).toFixed(1) };
-  },
-
-  calculateHeater(eq){
-    const p = eq.parameters;
-    const dt = p.outletTemp - p.inletTemp;
-    const duty = p.flowRate * 2.2 * dt;
-    const fuel = duty / (p.thermalEfficiency/100 * 42000); // HHV ~42 MJ/kg
-    p.heatDuty = +duty.toFixed(0);
-    p.fuelConsumption = +fuel.toFixed(2);
-    eq.performance = { heatDuty_kW:p.heatDuty, fuel_kg_h:p.fuelConsumption, efficiency_pct:p.thermalEfficiency };
-  },
-
-  calculateColumn(eq){
-    const p = eq.parameters;
-    // Simplified: overhead ~30% of feed, bottom ~70%
-    const feedFlow = 2000;
-    p.overheadProduct = +(feedFlow*0.3).toFixed(0);
-    p.bottomProduct = +(feedFlow*0.7).toFixed(0);
-    eq.performance = { overhead_kg_h:p.overheadProduct, bottom_kg_h:p.bottomProduct, reflux_ratio:p.refluxRatio, stages:p.stages };
-  },
-
-  calculateReactor(eq){
-    const p = eq.parameters;
-    const duty = 500 * (p.conversion/100);
-    p.heatDuty = +duty.toFixed(0);
-    eq.performance = { conversion_pct:p.conversion, heatDuty_kW:p.heatDuty, outletTemp_C:p.outletTemp };
-  },
-
-  calculateSeparator(eq){
-    const p = eq.parameters;
-    const totalFlow = 1500;
-    p.gasFlow = +(totalFlow * p.vaporFraction).toFixed(0);
-    p.liquidFlow = +(totalFlow * (1-p.vaporFraction) * 0.9).toFixed(0);
-    p.waterFlow = +(totalFlow * (1-p.vaporFraction) * 0.1).toFixed(0);
-    eq.performance = { gas_kg_h:p.gasFlow, liquid_kg_h:p.liquidFlow, water_kg_h:p.waterFlow };
-  },
-
-  runAll(){
-    simulationState = 'running';
-    updateStatusUI();
-    let iter = 0, maxIter = 50, converged = false;
-    const solve = ()=>{
-      iter++;
-      Object.values(equipmentInstances).forEach(eq=>{
-        if(eq.type==='pump') this.calculatePump(eq);
-        else if(eq.type==='compressor') this.calculateCompressor(eq);
-        else if(['exchanger','shell-tube','air-cooler'].includes(eq.type)) this.calculateExchanger(eq);
-        else if(['heater','furnace'].includes(eq.type)) this.calculateHeater(eq);
-        else if(['column','fractionator','absorber'].includes(eq.type)) this.calculateColumn(eq);
-        else if(['reactor','conversion','equilibrium'].includes(eq.type)) this.calculateReactor(eq);
-        else if(['separator','two-phase','three-phase','flash','knockout'].includes(eq.type)) this.calculateSeparator(eq);
-      });
-      // Update stream derived values
-      Object.keys(streams).forEach(id=> this.updateDerived(id));
-      if(iter < maxIter){
-        setTimeout(solve, 50);
-      } else {
-        converged = true;
-        simulationState = 'converged';
-        updateStatusUI();
-        renderFlowsheet();
-        if(selectedObject) showProperties(selectedObject);
-      }
-    };
-    solve();
-  },
-
-  reset(){
-    simulationState = 'idle';
-    Object.values(equipmentInstances).forEach(eq=>{ eq.performance = {}; });
-    updateStatusUI();
-    renderFlowsheet();
-  }
+document.getElementById('btnPanels').onclick=e=>{
+  document.body.classList.toggle('nopanels');
+  e.currentTarget.classList.toggle('on',!document.body.classList.contains('nopanels'));
 };
+document.getElementById('spd').onchange=e=>walk.mult=+e.target.value;
+document.getElementById('btnWalk').onclick=()=>{setTab('3d');enterWalk()};
+document.getElementById('exitWalk').onclick=exitWalk;
 
-// ================================================================
-// 5. FLOWSHEET ENGINE
-// ================================================================
-const FlowsheetEngine = {
-  init(){
-    // Create default flowsheets based on refinery units
-    flowsheets = {
-      main: { id:'main', name:'Main Flowsheet', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      cdu: { id:'cdu', name:'CDU — Crude Distillation', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      vdu: { id:'vdu', name:'VDU — Vacuum Distillation', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      hydrotreater: { id:'hydrotreater', name:'Hydrotreater Unit', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      amine: { id:'amine', name:'Amine Treatment', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      storage: { id:'storage', name:'Storage & Transfer', objects:[], streams:[], zoom:1, panX:0, panY:0 },
-      utilities: { id:'utilities', name:'Utility Systems', objects:[], streams:[], zoom:1, panX:0, panY:0 }
-    };
-
-    // Populate CDU flowsheet with model-derived equipment
-    const cduEquip = [
-      SimEngine.createEquipment('P-1001','pump',{tag:'P-1001',name:'Crude Charge Pump',zone:'Area-100',x:80,y:300,source:'model-derived'}),
-      SimEngine.createEquipment('E-1001','shell-tube',{tag:'E-1001',name:'Crude Preheat Exchanger',zone:'Area-100',x:200,y:300,source:'model-derived'}),
-      SimEngine.createEquipment('F-1001','furnace',{tag:'F-1001',name:'Crude Heater Furnace',zone:'Area-100',x:340,y:280,source:'model-derived'}),
-      SimEngine.createEquipment('T-1001','column',{tag:'T-1001',name:'Crude Distillation Column',zone:'Area-100',x:480,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('E-1003','shell-tube',{tag:'E-1003',name:'Reflux Cooler',zone:'Area-100',x:620,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('V-1001','two-phase',{tag:'V-1001',name:'Overhead Receiver',zone:'Area-100',x:740,y:120,source:'model-derived'}),
-      SimEngine.createEquipment('P-1002','pump',{tag:'P-1002',name:'Reflux Pump',zone:'Area-100',x:620,y:200,source:'model-derived'}),
-      SimEngine.createEquipment('P-1003','pump',{tag:'P-1003',name:'Naphtha Product Pump',zone:'Area-100',x:740,y:220,source:'model-derived'}),
-      SimEngine.createEquipment('K-1001','compressor',{tag:'K-1001',name:'Fuel Gas Compressor',zone:'Area-100',x:860,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('E-1002','shell-tube',{tag:'E-1002',name:'Bottoms Cooler',zone:'Area-100',x:480,y:380,source:'model-derived'}),
-    ];
-    flowsheets.cdu.objects = cduEquip.map(e=>e.id);
-
-    // Create streams for CDU
-    const cduStreams = [
-      SimEngine.createStream('S-001',{tag:'S-001',name:'Crude Feed',temperature:30,pressure:1.5,massFlow:50000,molecularWeight:220,density:850,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-002',{tag:'S-002',name:'Preheated Crude',temperature:180,pressure:12,massFlow:50000,molecularWeight:220,density:780,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-003',{tag:'S-003',name:'Furnace Outlet',temperature:360,pressure:11,massFlow:50000,molecularWeight:220,density:650,vaporFraction:0.15,source:'simulated'}),
-      SimEngine.createStream('S-004',{tag:'S-004',name:'Overhead Vapor',temperature:120,pressure:1.8,massFlow:8000,molecularWeight:95,density:3.2,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-005',{tag:'S-005',name:'Condensed Overhead',temperature:50,pressure:1.7,massFlow:8000,molecularWeight:95,density:680,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-006',{tag:'S-006',name:'Reflux',temperature:45,pressure:1.7,massFlow:6000,molecularWeight:95,density:680,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-007',{tag:'S-007',name:'Naphtha Product',temperature:45,pressure:1.7,massFlow:2000,molecularWeight:95,density:680,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-008',{tag:'S-008',name:'Fuel Gas',temperature:40,pressure:1.5,massFlow:500,molecularWeight:25,density:1.8,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-009',{tag:'S-009',name:'Column Bottoms',temperature:340,pressure:2.0,massFlow:42000,molecularWeight:280,density:820,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-010',{tag:'S-010',name:'Cooled Bottoms',temperature:80,pressure:1.9,massFlow:42000,molecularWeight:280,density:870,vaporFraction:0,source:'simulated'}),
-    ];
-    flowsheets.cdu.streams = cduStreams.map(s=>s.id);
-
-    // Define connections (inlet/outlet)
-    const eqMap = {};
-    cduEquip.forEach(e=> eqMap[e.id]=e);
-    eqMap['P-1001'].connections = {inlet:['S-001'],outlet:['S-002']};
-    eqMap['E-1001'].connections = {inlet:['S-002'],outlet:['S-003']};
-    eqMap['F-1001'].connections = {inlet:['S-003'],outlet:['S-004']}; // simplified
-    eqMap['T-1001'].connections = {inlet:['S-003','S-006'],outlet:['S-004','S-009']};
-    eqMap['E-1003'].connections = {inlet:['S-004'],outlet:['S-005']};
-    eqMap['V-1001'].connections = {inlet:['S-005'],outlet:['S-006','S-007','S-008']};
-    eqMap['P-1002'].connections = {inlet:['S-006'],outlet:['S-006']}; // reflux loop
-    eqMap['P-1003'].connections = {inlet:['S-007'],outlet:['S-007']};
-    eqMap['K-1001'].connections = {inlet:['S-008'],outlet:['S-008']};
-    eqMap['E-1002'].connections = {inlet:['S-009'],outlet:['S-010']};
-
-    // VDU flowsheet
-    const vduEquip = [
-      SimEngine.createEquipment('F-1002','furnace',{tag:'F-1002',name:'VDU Heater',zone:'Area-100',x:100,y:200,source:'model-derived'}),
-      SimEngine.createEquipment('T-1002','column',{tag:'T-1002',name:'Vacuum Column',zone:'Area-100',x:280,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('E-1010','air-cooler',{tag:'E-1010',name:'VDU Overhead Cooler',zone:'Area-100',x:440,y:80,source:'model-derived'}),
-      SimEngine.createEquipment('P-1010','pump',{tag:'P-1010',name:'Vacuum Bottoms Pump',zone:'Area-100',x:280,y:320,source:'model-derived'}),
-    ];
-    flowsheets.vdu.objects = vduEquip.map(e=>e.id);
-    const vduStreams = [
-      SimEngine.createStream('S-020',{tag:'S-020',name:'VDU Feed',temperature:340,pressure:2.0,massFlow:42000,molecularWeight:350,density:880,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-021',{tag:'S-021',name:'Heated Feed',temperature:400,pressure:1.8,massFlow:42000,molecularWeight:350,density:720,vaporFraction:0.2,source:'simulated'}),
-      SimEngine.createStream('S-022',{tag:'S-022',name:'VGO Product',temperature:100,pressure:0.5,massFlow:15000,molecularWeight:380,density:890,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-023',{tag:'S-023',name:'Vacuum Residue',temperature:380,pressure:0.3,massFlow:27000,molecularWeight:500,density:980,vaporFraction:0,source:'simulated'}),
-    ];
-    flowsheets.vdu.streams = vduStreams.map(s=>s.id);
-    const vEqMap = {};
-    vduEquip.forEach(e=> vEqMap[e.id]=e);
-    vEqMap['F-1002'].connections = {inlet:['S-020'],outlet:['S-021']};
-    vEqMap['T-1002'].connections = {inlet:['S-021'],outlet:['S-022','S-023']};
-    vEqMap['E-1010'].connections = {inlet:['S-022'],outlet:['S-022']};
-    vEqMap['P-1010'].connections = {inlet:['S-023'],outlet:['S-023']};
-
-    // Hydrotreater
-    const htEquip = [
-      SimEngine.createEquipment('R-2001','reactor',{tag:'R-2001',name:'Hydrotreater Reactor',zone:'Area-200',x:200,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('E-2001','shell-tube',{tag:'E-2001',name:'Feed/Effluent Exchanger',zone:'Area-200',x:80,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('V-2001','separator',{tag:'V-2001',name:'HP Separator',zone:'Area-200',x:360,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('K-2001','compressor',{tag:'K-2001',name:'H2 Recycle Compressor',zone:'Area-200',x:360,y:50,source:'model-derived'}),
-    ];
-    flowsheets.hydrotreater.objects = htEquip.map(e=>e.id);
-    const htStreams = [
-      SimEngine.createStream('S-030',{tag:'S-030',name:'Feed + H2 Mix',temperature:200,pressure:25,massFlow:30000,molecularWeight:180,density:750,vaporFraction:0.1,source:'simulated'}),
-      SimEngine.createStream('S-031',{tag:'S-031',name:'Heated Feed',temperature:320,pressure:24,massFlow:30000,molecularWeight:180,density:680,vaporFraction:0.3,source:'simulated'}),
-      SimEngine.createStream('S-032',{tag:'S-032',name:'Reactor Effluent',temperature:380,pressure:23,massFlow:30500,molecularWeight:178,density:700,vaporFraction:0.5,source:'simulated'}),
-      SimEngine.createStream('S-033',{tag:'S-033',name:'Recycle H2',temperature:40,pressure:22,massFlow:2000,molecularWeight:2,density:1.5,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-034',{tag:'S-034',name:'Stabilized Product',temperature:60,pressure:20,massFlow:28500,molecularWeight:175,density:780,vaporFraction:0,source:'simulated'}),
-    ];
-    flowsheets.hydrotreater.streams = htStreams.map(s=>s.id);
-    const htEqMap = {};
-    htEquip.forEach(e=> htEqMap[e.id]=e);
-    htEqMap['E-2001'].connections = {inlet:['S-030','S-032'],outlet:['S-031','S-032']};
-    htEqMap['R-2001'].connections = {inlet:['S-031'],outlet:['S-032']};
-    htEqMap['V-2001'].connections = {inlet:['S-032'],outlet:['S-033','S-034']};
-    htEqMap['K-2001'].connections = {inlet:['S-033'],outlet:['S-033']};
-
-    // Amine
-    const amineEquip = [
-      SimEngine.createEquipment('T-3001','absorber',{tag:'T-3001',name:'Amine Absorber',zone:'Area-300',x:150,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('R-3003','reactor',{tag:'R-3003',name:'Amine Regenerator',zone:'Area-300',x:350,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('E-3001','shell-tube',{tag:'E-3001',name:'Lean/Rich Exchanger',zone:'Area-300',x:250,y:250,source:'model-derived'}),
-      SimEngine.createEquipment('P-3001','pump',{tag:'P-3001',name:'Amine Circulation Pump',zone:'Area-300',x:100,y:300,source:'model-derived'}),
-    ];
-    flowsheets.amine.objects = amineEquip.map(e=>e.id);
-    const amineStreams = [
-      SimEngine.createStream('S-040',{tag:'S-040',name:'Sour Gas Feed',temperature:40,pressure:8,massFlow:5000,molecularWeight:30,density:8,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-041',{tag:'S-041',name:'Sweet Gas',temperature:50,pressure:7.5,massFlow:4800,molecularWeight:28,density:7,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-042',{tag:'S-042',name:'Rich Amine',temperature:60,pressure:7.5,massFlow:20000,molecularWeight:65,density:1050,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-043',{tag:'S-043',name:'Lean Amine',temperature:50,pressure:7.5,massFlow:20000,molecularWeight:62,density:1040,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-044',{tag:'S-044',name:'Acid Gas',temperature:100,pressure:1.5,massFlow:200,molecularWeight:40,density:2.5,vaporFraction:1,source:'simulated'}),
-    ];
-    flowsheets.amine.streams = amineStreams.map(s=>s.id);
-    const aEqMap = {};
-    amineEquip.forEach(e=> aEqMap[e.id]=e);
-    aEqMap['T-3001'].connections = {inlet:['S-040','S-043'],outlet:['S-041','S-042']};
-    aEqMap['E-3001'].connections = {inlet:['S-042','S-043'],outlet:['S-042','S-043']};
-    aEqMap['R-3003'].connections = {inlet:['S-042'],outlet:['S-043','S-044']};
-    aEqMap['P-3001'].connections = {inlet:['S-043'],outlet:['S-043']};
-
-    // Storage
-    const stEquip = [
-      SimEngine.createEquipment('TK-6001','floating-roof',{tag:'TK-6001',name:'Crude Tank A',zone:'Area-600',x:100,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('TK-6002','floating-roof',{tag:'TK-6002',name:'Crude Tank B',zone:'Area-600',x:220,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('TK-6010','fixed-roof',{tag:'TK-6010',name:'Naphtha Tank',zone:'Area-600',x:340,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('TK-6011','floating-roof',{tag:'TK-6011',name:'Gasoline Tank',zone:'Area-600',x:460,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('TK-6012','floating-roof',{tag:'TK-6012',name:'Diesel Tank',zone:'Area-600',x:580,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('TK-6020','sphere',{tag:'TK-6020',name:'LPG Sphere A',zone:'Area-600',x:700,y:150,source:'model-derived'}),
-    ];
-    flowsheets.storage.objects = stEquip.map(e=>e.id);
-    const stStreams = [
-      SimEngine.createStream('S-050',{tag:'S-050',name:'Crude Receipt',temperature:30,pressure:1.0,massFlow:50000,molecularWeight:220,density:850,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-051',{tag:'S-051',name:'Naphtha to Storage',temperature:40,pressure:1.5,massFlow:2000,molecularWeight:95,density:680,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-052',{tag:'S-052',name:'Gasoline to Storage',temperature:35,pressure:1.5,massFlow:8000,molecularWeight:105,density:740,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-053',{tag:'S-053',name:'Diesel to Storage',temperature:50,pressure:1.5,massFlow:12000,molecularWeight:200,density:840,vaporFraction:0,source:'simulated'}),
-    ];
-    flowsheets.storage.streams = stStreams.map(s=>s.id);
-
-    // Utilities
-    const utEquip = [
-      SimEngine.createEquipment('U-5001','utility',{tag:'U-5001',name:'Steam Boiler',zone:'Area-500',x:100,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('U-5002','utility',{tag:'U-5002',name:'Cooling Tower',zone:'Area-500',x:250,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('U-5003','utility',{tag:'U-5003',name:'Instrument Air',zone:'Area-500',x:400,y:150,source:'model-derived'}),
-      SimEngine.createEquipment('U-7001','flare',{tag:'U-7001',name:'Flare Stack',zone:'Area-700',x:550,y:100,source:'model-derived'}),
-    ];
-    flowsheets.utilities.objects = utEquip.map(e=>e.id);
-    const utStreams = [
-      SimEngine.createStream('S-060',{tag:'S-060',name:'Steam HP',temperature:250,pressure:10,massFlow:5000,molecularWeight:18,density:5,vaporFraction:1,source:'simulated'}),
-      SimEngine.createStream('S-061',{tag:'S-061',name:'Cooling Water Supply',temperature:30,pressure:4,massFlow:50000,molecularWeight:18,density:995,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-062',{tag:'S-062',name:'Cooling Water Return',temperature:42,pressure:3.5,massFlow:50000,molecularWeight:18,density:992,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-063',{tag:'S-063',name:'Vent Gas to Flare',temperature:40,pressure:0.5,massFlow:300,molecularWeight:25,density:1.5,vaporFraction:1,source:'simulated'}),
-    ];
-    flowsheets.utilities.streams = utStreams.map(s=>s.id);
-
-    // Main flowsheet shows overview with key units as blocks
-    const mainEquip = [
-      SimEngine.createEquipment('CDU-BLK','utility',{tag:'CDU',name:'Crude Distillation Unit',zone:'Area-100',x:100,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('VDU-BLK','utility',{tag:'VDU',name:'Vacuum Distillation Unit',zone:'Area-100',x:300,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('HT-BLK','utility',{tag:'HTU',name:'Hydrotreater',zone:'Area-200',x:500,y:100,source:'model-derived'}),
-      SimEngine.createEquipment('AM-BLK','utility',{tag:'ATU',name:'Amine Treatment',zone:'Area-300',x:100,y:250,source:'model-derived'}),
-      SimEngine.createEquipment('ST-BLK','utility',{tag:'STO',name:'Storage & Transfer',zone:'Area-600',x:500,y:250,source:'model-derived'}),
-      SimEngine.createEquipment('UT-BLK','utility',{tag:'UTL',name:'Utilities',zone:'Area-500',x:300,y:250,source:'model-derived'}),
-    ];
-    flowsheets.main.objects = mainEquip.map(e=>e.id);
-    const mainStreams = [
-      SimEngine.createStream('S-100',{tag:'S-100',name:'Crude Oil Feed',temperature:30,pressure:1.5,massFlow:50000,molecularWeight:220,density:850,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-101',{tag:'S-101',name:'Naphtha',temperature:40,pressure:1.5,massFlow:2000,molecularWeight:95,density:680,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-102',{tag:'S-102',name:'Gasoline',temperature:35,pressure:1.5,massFlow:8000,molecularWeight:105,density:740,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-103',{tag:'S-103',name:'Diesel',temperature:50,pressure:1.5,massFlow:12000,molecularWeight:200,density:840,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-104',{tag:'S-104',name:'Fuel Oil',temperature:80,pressure:1.5,massFlow:15000,molecularWeight:350,density:920,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-105',{tag:'S-105',name:'LPG',temperature:30,pressure:8,massFlow:1500,molecularWeight:50,density:550,vaporFraction:0,source:'simulated'}),
-      SimEngine.createStream('S-106',{tag:'S-106',name:'Fuel Gas',temperature:40,pressure:1.5,massFlow:500,molecularWeight:25,density:1.8,vaporFraction:1,source:'simulated'}),
-    ];
-    flowsheets.main.streams = mainStreams.map(s=>s.id);
-  },
-
-  getActive(){ return flowsheets[activeFlowsheet]; },
-
-  addObject(type, x, y){
-    const id = `EQ-${Date.now()}`;
-    const eq = SimEngine.createEquipment(id, type, {x, y, source:'user-defined'});
-    const fs = this.getActive();
-    fs.objects.push(id);
-    renderFlowsheet();
-    updateProjectTree();
-    return eq;
-  },
-
-  deleteObject(id){
-    const fs = this.getActive();
-    fs.objects = fs.objects.filter(o=>o!==id);
-    const eq = equipmentInstances[id];
-    if(eq){
-      eq.connections.inlet.forEach(s=>{ if(streams[s]) streams[s].connectedTo = streams[s].connectedTo.filter(c=>c!==id); });
-      eq.connections.outlet.forEach(s=>{ if(streams[s]) streams[s].connectedTo = streams[s].connectedTo.filter(c=>c!==id); });
-    }
-    if(selectedObject===id) selectedObject=null;
-    renderFlowsheet();
-    updateProjectTree();
-    showProperties(null);
-  },
-
-  addStream(fromId, toId){
-    const id = `S-${Date.now()}`;
-    const s = SimEngine.createStream(id, {source:'user-defined'});
-    const from = equipmentInstances[fromId];
-    const to = equipmentInstances[toId];
-    if(from) from.connections.outlet.push(id);
-    if(to) to.connections.inlet.push(id);
-    s.connectedTo = [fromId, toId];
-    const fs = this.getActive();
-    fs.streams.push(id);
-    renderFlowsheet();
-    updateProjectTree();
-    return s;
-  }
-};
-
-// ================================================================
-// 6. UI RENDERING
-// ================================================================
-function renderFlowsheet(){
-  const container = document.getElementById('flowsheetCanvas');
-  const fs = FlowsheetEngine.getActive();
-  if(!fs) return;
-
-  const W = 4000, H = 3000;
-  let svg = `<svg id="fsSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${panX}px,${panY}px) scale(${zoom});transform-origin:0 0">`;
-
-  // Grid
-  if(showGrid){
-    svg += `<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#2a2a2a" stroke-width="0.5"/></pattern></defs>`;
-    svg += `<rect width="${W}" height="${H}" fill="url(#grid)"/>`;
-  } else {
-    svg += `<rect width="${W}" height="${H}" fill="#1a1a1a"/>`;
-  }
-
-  // Streams (lines between equipment)
-  fs.streams.forEach(sid=>{
-    const s = streams[sid];
-    if(!s) return;
-    s.connectedTo.forEach((eid,idx)=>{
-      const eq = equipmentInstances[eid];
-      if(!eq) return;
-      const nextEid = s.connectedTo[idx+1];
-      if(!nextEid) return;
-      const nextEq = equipmentInstances[nextEid];
-      if(!nextEq) return;
-      const x1 = eq.x + 40, y1 = eq.y + 30;
-      const x2 = nextEq.x, y2 = nextEq.y + 30;
-      const midX = (x1+x2)/2;
-      svg += `<path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="6,3" opacity="0.7"/>`;
-      // Flow arrow
-      svg += `<polygon points="${midX-4},${(y1+y2)/2-4} ${midX+4},${(y1+y2)/2} ${midX-4},${(y1+y2)/2+4}" fill="#4fc3f7" opacity="0.7"/>`;
-      // Stream label
-      svg += `<text x="${midX}" y="${(y1+y2)/2-8}" class="stream-label" text-anchor="middle">${s.tag}</text>`;
-      svg += `<text x="${midX}" y="${(y1+y2)/2+16}" class="stream-label" text-anchor="middle" fill="#666">${s.temperature}°C · ${s.pressure} bar · ${s.massFlow} kg/h</text>`;
-    });
-  });
-
-  // Equipment
-  fs.objects.forEach(eid=>{
-    const eq = equipmentInstances[eid];
-    if(!eq) return;
-    const symKey = eq.type;
-    const symFn = SYMBOLS[symKey] || SYMBOLS['utility'];
-    const symW = symKey==='column'||symKey==='absorber' ? 50 : symKey==='furnace' ? 80 : symKey==='shell-tube'||symKey==='air-cooler' ? 80 : symKey==='two-phase'||symKey==='three-phase' ? 90 : 60;
-    const symH = symKey==='column'||symKey==='absorber' ? 100 : symKey==='furnace' ? 60 : symKey==='reactor' ? 80 : 60;
-    const isSelected = selectedObject === eid;
-    const strokeColor = isSelected ? '#fff' : '#555';
-    const strokeWidth = isSelected ? 2 : 1;
-
-    svg += `<g class="eq-group" data-id="${eid}" style="cursor:pointer" transform="translate(${eq.x},${eq.y})">`;
-    svg += `<rect x="-5" y="-5" width="${symW+10}" height="${symH+20}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" rx="3" opacity="${isSelected?0.8:0}"/>`;
-    svg += `<foreignObject x="0" y="0" width="${symW}" height="${symH}">${symFn(symW,symH)}</foreignObject>`;
-    svg += `<text x="${symW/2}" y="${symH+14}" class="equipment-tag" text-anchor="middle">${eq.tag}</text>`;
-    svg += `<text x="${symW/2}" y="${symH+26}" class="equipment-name" text-anchor="middle">${eq.name}</text>`;
-
-    // Status indicator
-    const statusColor = eq.status==='running' ? '#4caf50' : eq.status==='stopped' ? '#f44336' : '#ff9800';
-    svg += `<circle cx="${symW-5}" cy="5" r="4" fill="${statusColor}"/>`;
-
-    // Performance summary
-    if(eq.performance && Object.keys(eq.performance).length){
-      const perfText = Object.entries(eq.performance).slice(0,2).map(([k,v])=>`${k}:${v}`).join(' | ');
-      svg += `<text x="${symW/2}" y="${symH+38}" class="stream-label" text-anchor="middle" fill="#4caf50" font-size="8">${perfText}</text>`;
-    }
-
-    svg += `</g>`;
-  });
-
-  svg += `</svg>`;
-  container.innerHTML = svg;
-
-  // Attach click handlers
-  container.querySelectorAll('.eq-group').forEach(g=>{
-    g.addEventListener('click', e=>{
-      e.stopPropagation();
-      const id = g.dataset.id;
-      selectObject(id);
-    });
-    g.addEventListener('contextmenu', e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      showContextMenu(e.clientX, e.clientY, g.dataset.id);
-    });
-  });
-
-  // Update status bar
-  document.getElementById('sbObjects').textContent = fs.objects.length;
-  document.getElementById('sbStreams').textContent = fs.streams.length;
-  document.getElementById('sbZoom').textContent = Math.round(zoom*100)+'%';
-  document.getElementById('sbFlowsheet').textContent = fs.name;
+/* ---------- Tabs: 3D is primary, P&ID is secondary ---------- */
+function setTab(t){
+  const pid=t==='pid';
+  document.getElementById('tab3d').classList.toggle('on',!pid);
+  document.getElementById('tabPid').classList.toggle('on',pid);
+  const w=document.getElementById('pidWrap'),fr=document.getElementById('pidFrame');
+  if(pid){if(!fr.src)fr.src=fr.dataset.src;if(walk.on)exitWalk()}
+  w.classList.toggle('on',pid);
 }
+document.getElementById('tab3d').onclick=()=>setTab('3d');
+document.getElementById('tabPid').onclick=()=>setTab('pid');
+addEventListener('message',e=>{if(e.data&&e.data.type==='show3d')setTab('3d')});
 
-function selectObject(id){
-  selectedObject = id;
-  renderFlowsheet();
-  showProperties(id);
-  // Update sub-menu indicators
-  const eq = equipmentInstances[id];
-  const s = streams[id];
-  document.getElementById('selectedUnitText').textContent = eq ? eq.tag : '—';
-  document.getElementById('selectedStreamText').textContent = s ? s.tag : '—';
-}
+/* ---------- Main loop: never cancelled, so nothing can "freeze" ---------- */
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.1);
+  if(walk.on)applyWalk(dt);else controls.update();
+  renderer.render(scene,camera);
+});
 
-function showProperties(id){
-  const panel = document.getElementById('propContent');
-  const tabs = document.getElementById('propTabs');
-  const nameEl = document.getElementById('propObjectName');
-
-  if(!id){
-    nameEl.textContent = '—';
-    tabs.innerHTML = '';
-    panel.innerHTML = '<div style="color:#666;text-align:center;padding:40px 20px">Select an equipment or stream to view its properties</div>';
-    return;
-  }
-
-  const eq = equipmentInstances[id];
-  const s = streams[id];
-
-  if(eq){
-    nameEl.textContent = eq.tag;
-    tabs.innerHTML = ['Design','Parameters','Connections','Performance','Results'].map((t,i)=>`<div class="prop-tab ${i===0?'active':''}" data-tab="${t}">${t}</div>`).join('');
-    tabs.querySelectorAll('.prop-tab').forEach(t=>{
-      t.addEventListener('click',()=>{
-        tabs.querySelectorAll('.prop-tab').forEach(x=>x.classList.remove('active'));
-        t.classList.add('active');
-        showProperties(id);
-      });
-    });
-    const activeTab = tabs.querySelector('.prop-tab.active')?.dataset.tab || 'Design';
-
-    let html = '';
-    if(activeTab==='Design'){
-      html = `
-        <div class="prop-section">
-          <div class="prop-section-title">General</div>
-          <div class="prop-row"><span class="prop-label">Tag</span><span class="prop-value"><span class="prop-tag">${eq.tag}</span></span></div>
-          <div class="prop-row"><span class="prop-label">Name</span><span class="prop-value">${eq.name}</span></div>
-          <div class="prop-row"><span class="prop-label">Type</span><span class="prop-value">${eq.type}</span></div>
-          <div class="prop-row"><span class="prop-label">Zone</span><span class="prop-value">${eq.zone}</span></div>
-          <div class="prop-row"><span class="prop-label">Status</span><span class="prop-value" style="color:${eq.status==='running'?'#4caf50':'#f44336'}">${eq.status}</span></div>
-          <div class="prop-row"><span class="prop-label">Source</span><span class="prop-value"><span class="prop-source ${eq.source==='model-derived'?'model-derived':eq.source==='inferred'?'inferred':'simulated'}">${eq.source}</span></span></div>
-        </div>
-        <div class="prop-section">
-          <div class="prop-section-title">Position</div>
-          <div class="prop-row"><span class="prop-label">X</span><input class="prop-input" type="number" value="${eq.x}" onchange="updateEqPos('${id}','x',this.value)"/></div>
-          <div class="prop-row"><span class="prop-label">Y</span><input class="prop-input" type="number" value="${eq.y}" onchange="updateEqPos('${id}','y',this.value)"/></div>
-        </div>`;
-    } else if(activeTab==='Parameters'){
-      html = `<div class="prop-section"><div class="prop-section-title">Operating Parameters</div>`;
-      Object.entries(eq.parameters).forEach(([k,v])=>{
-        const unit = getParamUnit(k, eq.type);
-        html += `<div class="prop-row"><span class="prop-label">${formatParamName(k)}</span><div><input class="prop-input" type="number" step="0.01" value="${v}" onchange="updateEqParam('${id}','${k}',this.value)"/><div class="prop-unit">${unit}</div></div></div>`;
-      });
-      html += `</div>`;
-    } else if(activeTab==='Connections'){
-      html = `<div class="prop-section"><div class="prop-section-title">Inlet Streams</div>`;
-      eq.connections.inlet.forEach(sid=>{
-        const s = streams[sid];
-        html += `<div class="prop-row"><span class="prop-label">${s?s.tag:sid}</span><span class="prop-value">${s?s.name:'—'}</span></div>`;
-      });
-      html += `</div><div class="prop-section"><div class="prop-section-title">Outlet Streams</div>`;
-      eq.connections.outlet.forEach(sid=>{
-        const s = streams[sid];
-        html += `<div class="prop-row"><span class="prop-label">${s?s.tag:sid}</span><span class="prop-value">${s?s.name:'—'}</span></div>`;
-      });
-      html += `</div>`;
-    } else if(activeTab==='Performance'){
-      html = `<div class="prop-section"><div class="prop-section-title">Calculated Performance</div>`;
-      if(Object.keys(eq.performance).length===0){
-        html += `<div style="color:#666;padding:12px">Run simulation to calculate performance</div>`;
-      } else {
-        Object.entries(eq.performance).forEach(([k,v])=>{
-          html += `<div class="prop-row"><span class="prop-label">${formatParamName(k)}</span><span class="prop-value">${v}</span></div>`;
-        });
-      }
-      html += `</div>`;
-    } else if(activeTab==='Results'){
-      html = `<div class="prop-section"><div class="prop-section-title">Summary</div>
-        <div class="prop-row"><span class="prop-label">Equipment</span><span class="prop-value">${eq.tag}</span></div>
-        <div class="prop-row"><span class="prop-label">Type</span><span class="prop-value">${eq.type}</span></div>
-        <div class="prop-row"><span class="prop-label">Zone</span><span class="prop-value">${eq.zone}</span></div>
-        <div class="prop-row"><span class="prop-label">Inlets</span><span class="prop-value">${eq.connections.inlet.length}</span></div>
-        <div class="prop-row"><span class="prop-label">Outlets</span><span class="prop-value">${eq.connections.outlet.length}</span></div>
-        <div class="prop-row"><span class="prop-label">Source</span><span class="prop-value"><span class="prop-source ${eq.source==='model-derived'?'model-derived':''}">${eq.source}</span></span></div>
-      </div>`;
-    }
-    panel.innerHTML = html;
-
-  } else if(s){
-    nameEl.textContent = s.tag;
-    tabs.innerHTML = ['Conditions','Composition','Properties','Material Balance','Energy'].map((t,i)=>`<div class="prop-tab ${i===0?'active':''}" data-tab="${t}">${t}</div>`).join('');
-    tabs.querySelectorAll('.prop-tab').forEach(t=>{
-      t.addEventListener('click',()=>{
-        tabs.querySelectorAll('.prop-tab').forEach(x=>x.classList.remove('active'));
-        t.classList.add('active');
-        showProperties(id);
-      });
-    });
-    const activeTab = tabs.querySelector('.prop-tab.active')?.dataset.tab || 'Conditions';
-
-    let html = '';
-    if(activeTab==='Conditions'){
-      html = `
-        <div class="prop-section">
-          <div class="prop-section-title">Stream Conditions</div>
-          <div class="prop-row"><span class="prop-label">Tag</span><span class="prop-value"><span class="prop-tag">${s.tag}</span></span></div>
-          <div class="prop-row"><span class="prop-label">Name</span><span class="prop-value">${s.name}</span></div>
-          <div class="prop-row"><span class="prop-label">Temperature</span><div><input class="prop-input" type="number" step="0.1" value="${s.temperature}" onchange="updateStreamProp('${id}','temperature',this.value)"/><div class="prop-unit">°C</div></div></div>
-          <div class="prop-row"><span class="prop-label">Pressure</span><div><input class="prop-input" type="number" step="0.01" value="${s.pressure}" onchange="updateStreamProp('${id}','pressure',this.value)"/><div class="prop-unit">bar</div></div></div>
-          <div class="prop-row"><span class="prop-label">Vapor Fraction</span><div><input class="prop-input" type="number" step="0.01" min="0" max="1" value="${s.vaporFraction}" onchange="updateStreamProp('${id}','vaporFraction',this.value)"/><div class="prop-unit">0–1</div></div></div>
-          <div class="prop-row"><span class="prop-label">Source</span><span class="prop-value"><span class="prop-source ${s.source==='model-derived'?'model-derived':s.source==='inferred'?'inferred':'simulated'}">${s.source}</span></span></div>
-        </div>`;
-    } else if(activeTab==='Composition'){
-      html = `<div class="prop-section"><div class="prop-section-title">Molar Composition</div>`;
-      Object.entries(s.composition).forEach(([comp,pct])=>{
-        html += `<div class="prop-row"><span class="prop-label">${comp}</span><div><input class="prop-input" type="number" step="0.01" value="${pct}" onchange="updateStreamComp('${id}','${comp}',this.value)"/><div class="prop-unit">mol %</div></div></div>`;
-      });
-      html += `</div>`;
-    } else if(activeTab==='Properties'){
-      html = `
-        <div class="prop-section"><div class="prop-section-title">Physical Properties</div>
-          <div class="prop-row"><span class="prop-label">Mass Flow</span><div><input class="prop-input" type="number" value="${s.massFlow}" onchange="updateStreamProp('${id}','massFlow',this.value)"/><div class="prop-unit">kg/h</div></div></div>
-          <div class="prop-row"><span class="prop-label">Molar Flow</span><span class="prop-value">${s.molarFlow}</span><div class="prop-unit">kmol/h</div></div>
-          <div class="prop-row"><span class="prop-label">Molecular Weight</span><div><input class="prop-input" type="number" step="0.1" value="${s.molecularWeight}" onchange="updateStreamProp('${id}','molecularWeight',this.value)"/><div class="prop-unit">kg/kmol</div></div></div>
-          <div class="prop-row"><span class="prop-label">Density</span><div><input class="prop-input" type="number" step="1" value="${s.density}" onchange="updateStreamProp('${id}','density',this.value)"/><div class="prop-unit">kg/m³</div></div></div>
-          <div class="prop-row"><span class="prop-label">Volume Flow</span><span class="prop-value">${s.volumeFlow}</span><div class="prop-unit">m³/h</div></div>
-        </div>`;
-    } else if(activeTab==='Material Balance'){
-      html = `<div class="prop-section"><div class="prop-section-title">Component Flows</div>`;
-      Object.entries(s.composition).forEach(([comp,pct])=>{
-        const flow = +(s.massFlow * pct/100 / s.molecularWeight * 1).toFixed(2);
-        html += `<div class="prop-row"><span class="prop-label">${comp}</span><span class="prop-value">${pct}%</span></div>`;
-      });
-      html += `</div><div class="prop-section"><div class="prop-section-title">Totals</div>
-        <div class="prop-row"><span class="prop-label">Total Mass</span><span class="prop-value">${s.massFlow} kg/h</span></div>
-        <div class="prop-row"><span class="prop-label">Total Molar</span><span class="prop-value">${s.molarFlow} kmol/h</span></div>
-      </div>`;
-    } else if(activeTab==='Energy'){
-      html = `<div class="prop-section"><div class="prop-section-title">Energy Properties</div>
-        <div class="prop-row"><span class="prop-label">Enthalpy</span><span class="prop-value">${s.enthalpy}</span><div class="prop-unit">kJ/kg</div></div>
-        <div class="prop-row"><span class="prop-label">Temperature</span><span class="prop-value">${s.temperature}</span><div class="prop-unit">°C</div></div>
-        <div class="prop-row"><span class="prop-label">Total Energy</span><span class="prop-value">${+(s.enthalpy*s.massFlow/1000).toFixed(0)}</span><div class="prop-unit">MW</div></div>
-      </div>`;
-    }
-    panel.innerHTML = html;
-  }
-}
-
-function getParamUnit(key, type){
-  const units = {
-    suctionPressure:'bar', dischargePressure:'bar', differentialPressure:'bar',
-    flowRate:'kg/h', efficiency:'%', power:'kW',
-    inletTemp:'°C', outletTemp:'°C', hotInletTemp:'°C', hotOutletTemp:'°C',
-    coldInletTemp:'°C', coldOutletTemp:'°C', hotFlow:'kg/h', coldFlow:'kg/h',
-    heatDuty:'kW', LMTD:'°C', pressureDrop:'bar',
-    temperature:'°C', pressure:'bar',
-    stages:'—', feedStage:'—', topPressure:'bar', bottomPressure:'bar',
-    refluxRatio:'—', feedTemp:'°C', overheadProduct:'kg/h', bottomProduct:'kg/h',
-    conversion:'%', inletPressure:'bar', outletPressure:'bar', setPressure:'bar',
-    volume:'m³', level:'%', compressionRatio:'—',
-    fuelConsumption:'kg/h', thermalEfficiency:'%',
-    gasFlow:'kg/h', liquidFlow:'kg/h', waterFlow:'kg/h', vaporFraction:'—',
-    capacity:'kW', load:'kW'
-  };
-  return units[key] || '';
-}
-
-function formatParamName(key){
-  return key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase());
-}
-
-function updateEqParam(id, key, value){
-  const eq = equipmentInstances[id];
-  if(eq){
-    eq.parameters[key] = parseFloat(value);
-    if(simulationState==='converged') SimEngine.runAll();
-  }
-}
-
-function updateEqPos(id, axis, value){
-  const eq = equipmentInstances[id];
-  if(eq){ eq[axis] = parseFloat(value); renderFlowsheet(); }
-}
-
-function updateStreamProp(id, key, value){
-  const s = streams[id];
-  if(s){
-    s[key] = parseFloat(value);
-    s.source = 'user-defined';
-    SimEngine.updateDerived(id);
-    renderFlowsheet();
-    showProperties(id);
-  }
-}
-
-function updateStreamComp(id, comp, value){
-  const s = streams[id];
-  if(s){
-    s.composition[comp] = parseFloat(value);
-    // Normalize
-    const sum = Object.values(s.composition).reduce((a,b)=>a+b,0);
-    Object.keys(s.composition).forEach(k=> s.composition[k] = +(s.composition[k]/sum*100).toFixed(2));
-    renderFlowsheet();
-    showProperties(id);
-  }
-}
-
-// ================================================================
-// 7. PROJECT TREE
-// ================================================================
-function updateProjectTree(){
-  const tree = document.getElementById('projectTree');
-  const fs = FlowsheetEngine.getActive();
-
-  const sections = [
-    { label:'Simulation Case', icon:'📁', children:[
-      { label:'Base Case', icon:'📋', id:'case-base' },
-      { label:'Fluid Package', icon:'🧪', id:'fp-1' }
-    ]},
-    { label:'Flowsheets', icon:'🗂', children: Object.values(flowsheets).map(f=>({label:f.name, icon:'📄', id:'fs-'+f.id, active:f.id===activeFlowsheet})) },
-    { label:'Equipment', icon:'⚙', children: fs.objects.map(eid=>{
-      const eq = equipmentInstances[eid];
-      return eq ? {label:`${eq.tag} — ${eq.name}`, icon:'🔧', id:eid, selected:selectedObject===eid} : null;
-    }).filter(Boolean) },
-    { label:'Material Streams', icon:'💧', children: fs.streams.map(sid=>{
-      const s = streams[sid];
-      return s ? {label:`${s.tag} — ${s.name}`, icon:'➤', id:sid, selected:selectedObject===sid} : null;
-    }).filter(Boolean) },
-    { label:'Energy Streams', icon:'⚡', children:[ {label:'Q-001 — Duty Stream', icon:'⚡', id:'energy-1'} ] },
-    { label:'Controllers', icon:'🎛', children:[ {label:'LIC-1001', icon:'🎛', id:'ctrl-1'}, {label:'PIC-1001', icon:'🎛', id:'ctrl-2'} ] },
-    { label:'Results', icon:'📊', children:[ {label:'Stream Summary', icon:'📊', id:'res-1'}, {label:'Equipment Summary', icon:'📊', id:'res-2'} ] },
-    { label:'Reports', icon:'📑', children:[ {label:'Mass Balance Report', icon:'📑', id:'rep-1'}, {label:'Energy Balance Report', icon:'📑', id:'rep-2'} ] }
-  ];
-
-  let html = '';
-  sections.forEach((sec,si)=>{
-    html += `<div class="tree-node">
-      <div class="tree-node-header" data-section="${si}">
-        <span class="tree-toggle open">▶</span>
-        <span class="tree-icon">${sec.icon}</span>
-        <span class="tree-label">${sec.label}</span>
-        <span class="tree-count">(${sec.children.length})</span>
-      </div>
-      <div class="tree-children open">`;
-    sec.children.forEach(ch=>{
-      if(!ch) return;
-      html += `<div class="tree-node">
-        <div class="tree-node-header ${ch.selected?'selected':''} ${ch.active?'selected':''}" data-id="${ch.id}">
-          <span class="tree-toggle" style="visibility:hidden">▶</span>
-          <span class="tree-icon">${ch.icon}</span>
-          <span class="tree-label">${ch.label}</span>
-        </div>
-      </div>`;
-    });
-    html += `</div></div>`;
-  });
-  tree.innerHTML = html;
-
-  // Attach handlers
-  tree.querySelectorAll('.tree-node-header[data-section]').forEach(h=>{
-    h.addEventListener('click',()=>{
-      const children = h.nextElementSibling;
-      const toggle = h.querySelector('.tree-toggle');
-      if(children.classList.contains('open')){
-        children.classList.remove('open');
-        toggle.classList.remove('open');
-      } else {
-        children.classList.add('open');
-        toggle.classList.add('open');
-      }
-    });
-  });
-  tree.querySelectorAll('.tree-node-header[data-id]').forEach(h=>{
-    h.addEventListener('click',()=>{
-      const id = h.dataset.id;
-      if(id.startsWith('fs-')){
-        activeFlowsheet = id.slice(3);
-        selectedObject = null;
-        renderFlowsheetTabs();
-        renderFlowsheet();
-        updateProjectTree();
-      } else if(equipmentInstances[id] || streams[id]){
-        selectObject(id);
-        updateProjectTree();
-      }
-    });
-  });
-}
-
-// ================================================================
-// 8. FLOWSHEET TABS
-// ================================================================
-function renderFlowsheetTabs(){
-  const container = document.getElementById('flowsheetTabs');
-  let html = '';
-  Object.values(flowsheets).forEach(f=>{
-    html += `<div class="fs-tab ${f.id===activeFlowsheet?'active':''}" data-id="${f.id}">
-      <span>${f.name}</span>
-      ${f.id!=='main'?`<span class="fs-tab-close" data-close="${f.id}">×</span>`:''}
-    </div>`;
-  });
-  html += `<div class="fs-tab-add" id="addFlowsheetTab">＋</div>`;
-  container.innerHTML = html;
-
-  container.querySelectorAll('.fs-tab[data-id]').forEach(t=>{
-    t.addEventListener('click', e=>{
-      if(e.target.classList.contains('fs-tab-close')) return;
-      activeFlowsheet = t.dataset.id;
-      selectedObject = null;
-      renderFlowsheetTabs();
-      renderFlowsheet();
-      updateProjectTree();
-    });
-  });
-  container.querySelectorAll('.fs-tab-close').forEach(c=>{
-    c.addEventListener('click', e=>{
-      e.stopPropagation();
-      const id = c.dataset.close;
-      delete flowsheets[id];
-      if(activeFlowsheet===id) activeFlowsheet = 'main';
-      renderFlowsheetTabs();
-      renderFlowsheet();
-      updateProjectTree();
-    });
-  });
-  document.getElementById('addFlowsheetTab')?.addEventListener('click',()=>{
-    const id = 'fs-'+Date.now();
-    flowsheets[id] = { id, name:'New Flowsheet', objects:[], streams:[], zoom:1, panX:0, panY:0 };
-    activeFlowsheet = id;
-    renderFlowsheetTabs();
-    renderFlowsheet();
-    updateProjectTree();
-  });
-}
-
-// ================================================================
-// 9. MODEL PALETTE
-// ================================================================
-function renderPalette(){
-  const categories = [
-    { title:'Mixers / Splitters', items:[
-      {type:'mixer',label:'Mixer'},{type:'splitter',label:'Splitter'},{type:'tee',label:'Tee'}
-    ]},
-    { title:'Separators', items:[
-      {type:'two-phase',label:'2-Phase Sep'},{type:'three-phase',label:'3-Phase Sep'},{type:'knockout',label:'KO Drum'},{type:'flash',label:'Flash Drum'}
-    ]},
-    { title:'Heat Exchangers', items:[
-      {type:'shell-tube',label:'Shell & Tube'},{type:'air-cooler',label:'Air Cooler'},{type:'heater',label:'Heater'},{type:'furnace',label:'Furnace'}
-    ]},
-    { title:'Columns', items:[
-      {type:'column',label:'Distillation'},{type:'absorber',label:'Absorber'}
-    ]},
-    { title:'Reactors', items:[
-      {type:'reactor',label:'Reactor'}
-    ]},
-    { title:'Pressure Changers', items:[
-      {type:'pump',label:'Pump'},{type:'compressor',label:'Compressor'},{type:'expander',label:'Expander'},{type:'control-valve',label:'Control Valve'}
-    ]},
-    { title:'Storage', items:[
-      {type:'floating-roof',label:'Float Roof Tank'},{type:'fixed-roof',label:'Fixed Roof'},{type:'sphere',label:'Sphere'}
-    ]},
-    { title:'Valves & Safety', items:[
-      {type:'valve',label:'Gate Valve'},{type:'psv',label:'PSV'},{type:'check-valve',label:'Check Valve'}
-    ]},
-    { title:'Instruments', items:[
-      {type:'instrument',label:'PI'},{type:'instrument-ti',label:'TI'},{type:'instrument-fi',label:'FI'},{type:'instrument-li',label:'LI'}
-    ]},
-    { title:'Other', items:[
-      {type:'utility',label:'Utility'},{type:'flare',label:'Flare'}
-    ]}
-  ];
-
-  const container = document.getElementById('paletteCategories');
-  let html = '';
-  categories.forEach(cat=>{
-    html += `<div class="palette-category"><div class="palette-category-title">${cat.title}</div><div class="palette-items">`;
-    cat.items.forEach(item=>{
-      const symFn = SYMBOLS[item.type] || SYMBOLS['utility'];
-      const w = item.type==='column'||item.type==='absorber'?50:item.type==='furnace'?80:item.type==='shell-tube'||item.type==='air-cooler'?80:60;
-      const h = item.type==='column'||item.type==='absorber'?100:item.type==='furnace'?60:60;
-      html += `<div class="palette-item" draggable="true" data-type="${item.type}" title="${item.label}">
-        ${symFn(w,h)}
-        <div class="palette-item-label">${item.label}</div>
-      </div>`;
-    });
-    html += `</div></div>`;
-  });
-  container.innerHTML = html;
-
-  // Drag handlers
-  container.querySelectorAll('.palette-item').forEach(item=>{
-    item.addEventListener('dragstart', e=>{
-      e.dataTransfer.setData('equipment-type', item.dataset.type);
-    });
-    item.addEventListener('dblclick',()=>{
-      const fs = FlowsheetEngine.getActive();
-      const cx = 200 - panX/zoom, cy = 200 - panY/zoom;
-      FlowsheetEngine.addObject(item.dataset.type, cx, cy);
-    });
-  });
-}
-
-// ================================================================
-// 10. CANVAS INTERACTION
-// ================================================================
-function initCanvasInteraction(){
-  const container = document.getElementById('canvasContainer');
-  const canvas = document.getElementById('flowsheetCanvas');
-
-  // Pan
-  container.addEventListener('mousedown', e=>{
-    if(e.target.closest('.eq-group')) return;
-    if(currentTool==='pan' || e.button===1){
-      isPanning = true;
-      panStart = {x:e.clientX-panX, y:e.clientY-panY};
-      canvas.classList.add('grabbing');
-    } else if(currentTool==='select'){
-      selectedObject = null;
-      renderFlowsheet();
-      showProperties(null);
-      updateProjectTree();
-    }
-  });
-  window.addEventListener('mousemove', e=>{
-    if(isPanning){
-      panX = e.clientX - panStart.x;
-      panY = e.clientY - panStart.y;
-      renderFlowsheet();
-    }
-  });
-  window.addEventListener('mouseup',()=>{
-    isPanning = false;
-    canvas.classList.remove('grabbing');
-  });
-
-  // Zoom
-  container.addEventListener('wheel', e=>{
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    zoom = Math.max(0.2, Math.min(3, zoom + delta));
-    renderFlowsheet();
-  }, {passive:false});
-
-  // Drop equipment
-  container.addEventListener('dragover', e=> e.preventDefault());
-  container.addEventListener('drop', e=>{
-    e.preventDefault();
-    const type = e.dataTransfer.getData('equipment-type');
-    if(!type) return;
-    const rect = container.getBoundingClientRect();
-    const x = (e.clientX - rect.left - panX) / zoom;
-    const y = (e.clientY - rect.top - panY) / zoom;
-    FlowsheetEngine.addObject(type, x, y);
-  });
-
-  // Toolbar
-  document.getElementById('toolSelect').addEventListener('click',()=> setTool('select'));
-  document.getElementById('toolPan').addEventListener('click',()=> setTool('pan'));
-  document.getElementById('toolConnect').addEventListener('click',()=> setTool('connect'));
-  document.getElementById('toolZoomIn').addEventListener('click',()=>{ zoom=Math.min(3,zoom+0.2); renderFlowsheet(); });
-  document.getElementById('toolZoomOut').addEventListener('click',()=>{ zoom=Math.max(0.2,zoom-0.2); renderFlowsheet(); });
-  document.getElementById('toolFit').addEventListener('click',()=>{ zoom=1; panX=0; panY=0; renderFlowsheet(); });
-  document.getElementById('toolGrid').addEventListener('click',()=>{ showGrid=!showGrid; renderFlowsheet(); });
-}
-
-function setTool(tool){
-  currentTool = tool;
-  document.querySelectorAll('.canvas-tool').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tool'+tool.charAt(0).toUpperCase()+tool.slice(1))?.classList.add('active');
-}
-
-// ================================================================
-// 11. CONTEXT MENU
-// ================================================================
-function showContextMenu(x, y, id){
-  removeContextMenu();
-  const menu = document.createElement('div');
-  menu.className = 'context-menu';
-  menu.id = 'ctxMenu';
-  menu.style.left = x+'px';
-  menu.style.top = y+'px';
-
-  const eq = equipmentInstances[id];
-  const s = streams[id];
-  const label = eq ? eq.tag : s ? s.tag : id;
-
-  menu.innerHTML = `
-    <div class="context-item" data-action="properties">📋 Properties — ${label}</div>
-    <div class="context-item" data-action="connections">🔗 Show Connections</div>
-    <div class="context-separator"></div>
-    <div class="context-item" data-action="duplicate">📑 Duplicate</div>
-    ${eq?`<div class="context-item" data-action="goto3d">🌐 Show in 3D Model</div>`:''}
-    <div class="context-separator"></div>
-    <div class="context-item" data-action="delete" style="color:#f44336">🗑 Delete from Flowsheet</div>
-  `;
-  document.body.appendChild(menu);
-
-  menu.querySelectorAll('.context-item').forEach(item=>{
-    item.addEventListener('click',()=>{
-      const action = item.dataset.action;
-      if(action==='properties') selectObject(id);
-      else if(action==='connections') showConnections(id);
-      else if(action==='duplicate'){
-        const eq2 = equipmentInstances[id];
-        if(eq2) FlowsheetEngine.addObject(eq2.type, eq2.x+50, eq2.y+50);
-      }
-      else if(action==='goto3d') open3DMode(id);
-      else if(action==='delete') FlowsheetEngine.deleteObject(id);
-      removeContextMenu();
-    });
-  });
-
-  setTimeout(()=>{
-    document.addEventListener('click', removeContextMenu, {once:true});
-  },10);
-}
-
-function removeContextMenu(){
-  document.getElementById('ctxMenu')?.remove();
-}
-
-function showConnections(id){
-  const eq = equipmentInstances[id];
-  if(!eq) return;
-  let msg = `Connections for ${eq.tag}:\n\nInlet Streams:\n`;
-  eq.connections.inlet.forEach(sid=>{
-    const s = streams[sid];
-    msg += `  • ${s?s.tag:sid} — ${s?s.name:'—'}\n`;
-  });
-  msg += `\nOutlet Streams:\n`;
-  eq.connections.outlet.forEach(sid=>{
-    const s = streams[sid];
-    msg += `  • ${s?s.tag:sid} — ${s?s.name:'—'}\n`;
-  });
-  alert(msg);
-}
-
-// ================================================================
-// 12. STATUS UI
-// ================================================================
-function updateStatusUI(){
-  const dot = document.getElementById('simStatusDot');
-  const text = document.getElementById('simStatusText');
-  const calcText = document.getElementById('calcStatusText');
-  const convText = document.getElementById('convStatusText');
-
-  dot.className = 'status-dot';
-  if(simulationState==='idle'){ dot.classList.add('yellow'); text.textContent='Idle'; calcText.textContent='—'; convText.textContent='—'; }
-  else if(simulationState==='running'){ dot.classList.add('yellow'); text.textContent='Running…'; calcText.textContent='Iterating'; convText.textContent='Solving'; }
-  else if(simulationState==='converged'){ dot.classList.add('green'); text.textContent='Converged'; calcText.textContent='Complete'; convText.textContent='✓ Converged'; }
-  else if(simulationState==='error'){ dot.classList.add('red'); text.textContent='Error'; calcText.textContent='Failed'; convText.textContent='✗ Not Converged'; }
-}
-
-// ================================================================
-// 13. MODE SWITCHING
-// ================================================================
-function initModeSwitching(){
-  document.querySelectorAll('.mode-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      const mode = btn.dataset.mode;
-      switchMode(mode);
-    });
-  });
-}
-
-function switchMode(mode){
-  document.getElementById('mode3dOverlay').classList.remove('active');
-  document.getElementById('sbMode').textContent = mode.charAt(0).toUpperCase()+mode.slice(1)+' Mode';
-
-  if(mode==='3d'){
-    document.getElementById('mode3dOverlay').classList.add('active');
-  } else if(mode==='monitoring'){
-    showMonitoringMode();
-  } else if(mode==='register'){
-    showRegisterMode();
-  } else {
-    // Back to simulation
-    document.getElementById('mainWorkspace').style.display = '';
-    document.getElementById('bottomPalette').style.display = '';
-  }
-}
-
-function showMonitoringMode(){
-  const container = document.getElementById('mainWorkspace');
-  const fs = FlowsheetEngine.getActive();
-
-  // Gather all monitored values
-  const monitors = [];
-  fs.objects.forEach(eid=>{
-    const eq = equipmentInstances[eid];
-    if(!eq) return;
-    Object.entries(eq.parameters).forEach(([k,v])=>{
-      if(typeof v === 'number'){
-        monitors.push({ tag:eq.tag+'.'+k, name:eq.name+' — '+formatParamName(k), value:v, unit:getParamUnit(k,eq.type), type:'equipment' });
-      }
-    });
-  });
-  fs.streams.forEach(sid=>{
-    const s = streams[sid];
-    if(!s) return;
-    ['temperature','pressure','massFlow','vaporFraction'].forEach(k=>{
-      monitors.push({ tag:s.tag+'.'+k, name:s.name+' — '+formatParamName(k), value:s[k], unit:k==='temperature'?'°C':k==='pressure'?'bar':k==='massFlow'?'kg/h':'—', type:'stream' });
-    });
-  });
-
-  let html = `<div style="padding:12px;background:#252526;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;gap:12px">
-    <strong style="color:#fff">📊 Process Monitoring — ${fs.name}</strong>
-    <span style="color:#888;font-size:11px">${monitors.length} monitored variables</span>
-    <button class="btn" onclick="switchMode('simulation')" style="margin-left:auto">← Back to Simulation</button>
-  </div>`;
-  html += `<div class="monitoring-grid" style="overflow-y:auto;max-height:calc(100vh - 220px)">`;
-  monitors.slice(0,60).forEach(m=>{
-    const status = m.value > 1000 ? 'warning' : m.value > 5000 ? 'alarm' : 'normal';
-    html += `<div class="monitor-card">
-      <div class="monitor-card-header">${m.name}</div>
-      <div><span class="monitor-card-value ${status}">${typeof m.value==='number'?m.value.toFixed(1):m.value}</span><span class="monitor-card-unit">${m.unit}</span></div>
-      <div class="monitor-card-tag">${m.tag}</div>
-    </div>`;
-  });
-  html += `</div>`;
-
-  container.innerHTML = html;
-}
-
-function showRegisterMode(){
-  const container = document.getElementById('mainWorkspace');
-  let html = `<div style="padding:12px;background:#252526;border-bottom:1px solid #3e3e3e;display:flex;align-items:center;gap:12px">
-    <strong style="color:#fff">📋 Plant Equipment Register</strong>
-    <span style="color:#888;font-size:11px">${Object.keys(equipmentInstances).length} equipment · ${Object.keys(streams).length} streams</span>
-    <button class="btn" onclick="switchMode('simulation')" style="margin-left:auto">← Back to Simulation</button>
-  </div>`;
-  html += `<div style="overflow-y:auto;max-height:calc(100vh - 220px);padding:12px">`;
-  html += `<table class="alarm-table"><thead><tr><th>Tag</th><th>Name</th><th>Type</th><th>Zone</th><th>Source</th><th>Status</th></tr></thead><tbody>`;
-  Object.values(equipmentInstances).forEach(eq=>{
-    html += `<tr style="cursor:pointer" onclick="selectObject('${eq.id}');switchMode('simulation')">
-      <td><span class="prop-tag">${eq.tag}</span></td>
-      <td>${eq.name}</td>
-      <td>${eq.type}</td>
-      <td>${eq.zone}</td>
-      <td><span class="prop-source ${eq.source==='model-derived'?'model-derived':eq.source==='inferred'?'inferred':'simulated'}">${eq.source}</span></td>
-      <td style="color:${eq.status==='running'?'#4caf50':'#f44336'}">${eq.status}</td>
-    </tr>`;
-  });
-  html += `</tbody></table></div>`;
-  container.innerHTML = html;
-}
-
-function open3DMode(equipmentId){
-  document.getElementById('mode3dOverlay').classList.add('active');
-  // In production, this would highlight the equipment in the Three.js viewer
-  console.log('3D mode: highlight', equipmentId);
-}
-
-// ================================================================
-// 14. SAVE / LOAD
-// ================================================================
-function saveProject(){
-  const data = {
-    streams, equipmentInstances, flowsheets, activeFlowsheet,
-    savedAt: new Date().toISOString()
-  };
-  try {
-    localStorage.setItem('varnholt-sim-save', JSON.stringify(data));
-    alert('Project saved to local storage.\nSaved at: '+data.savedAt);
-  } catch(e){
-    alert('Save failed: '+e.message);
-  }
-}
-
-function loadProject(){
-  try {
-    const raw = localStorage.getItem('varnholt-sim-save');
-    if(!raw) return false;
-    const data = JSON.parse(raw);
-    streams = data.streams || {};
-    equipmentInstances = data.equipmentInstances || {};
-    flowsheets = data.flowsheets || {};
-    activeFlowsheet = data.activeFlowsheet || 'main';
-    return true;
-  } catch(e){ return false; }
-}
-
-// ================================================================
-// 15. EXPORT
-// ================================================================
-function exportFlowsheetSVG(){
-  const svg = document.getElementById('fsSvg');
-  if(!svg){ alert('No flowsheet to export'); return; }
-  const blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `varnholt-${activeFlowsheet}.svg`; a.click();
-  URL.revokeObjectURL(url);
-}
-
-function exportResultsCSV(){
-  let csv = 'Tag,Name,Type,Zone,Status';
-  Object.values(equipmentInstances).forEach(eq=>{
-    csv += `\n${eq.tag},"${eq.name}",${eq.type},${eq.zone},${eq.status}`;
-  });
-  csv += '\n\nStream Tag,Stream Name,Temperature_C,Pressure_bar,MassFlow_kg_h,VaporFraction';
-  Object.values(streams).forEach(s=>{
-    csv += `\n${s.tag},"${s.name}",${s.temperature},${s.pressure},${s.massFlow},${s.vaporFraction}`;
-  });
-  const blob = new Blob([csv], {type:'text/csv'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `varnholt-results-${Date.now()}.csv`; a.click();
-  URL.revokeObjectURL(url);
-}
-
-// ================================================================
-// 16. INITIALIZATION
-// ================================================================
-function init(){
-  // Try loading saved project
-  const loaded = loadProject();
-  if(!loaded){
-    FlowsheetEngine.init();
-  } else {
-    // Re-render tabs
-  }
-
-  renderFlowsheetTabs();
-  renderFlowsheet();
-  renderPalette();
-  updateProjectTree();
-  initCanvasInteraction();
-  initModeSwitching();
-
-  // Menu handlers
-  document.querySelectorAll('.menu-item').forEach(m=>{
-    m.addEventListener('click',()=>{
-      document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));
-      m.classList.add('active');
-      const menu = m.dataset.menu;
-      if(menu==='file'){
-        // Show file menu actions
-        const actions = prompt('File actions:\n1 — New Project\n2 — Save Project\n3 — Load Project\n4 — Export SVG\n5 — Export CSV\nEnter number:');
-        if(actions==='1'){ if(confirm('Create new project? Current work will be lost.')){ localStorage.removeItem('varnholt-sim-save'); location.reload(); } }
-        else if(actions==='2') saveProject();
-        else if(actions==='3'){ if(loadProject()){ renderFlowsheetTabs(); renderFlowsheet(); updateProjectTree(); alert('Project loaded'); } else alert('No saved project found'); }
-        else if(actions==='4') exportFlowsheetSVG();
-        else if(actions==='5') exportResultsCSV();
-      } else if(menu==='results'){
-        alert('Results:\n\nSimulation State: '+simulationState+'\nEquipment: '+Object.keys(equipmentInstances).length+'\nStreams: '+Object.keys(streams).length+'\n\nRun simulation to calculate performance values.');
-      } else if(menu==='reports'){
-        exportResultsCSV();
-      }
-    });
-  });
-
-  // Simulation buttons
-  document.getElementById('btnRunSim').addEventListener('click',()=> SimEngine.runAll());
-  document.getElementById('btnStopSim').addEventListener('click',()=>{ simulationState='idle'; updateStatusUI(); });
-  document.getElementById('btnResetSim').addEventListener('click',()=>{ if(confirm('Reset all calculated values?')) SimEngine.reset(); });
-
-  // 3D mode exit
-  document.getElementById('btnExit3d').addEventListener('click',()=>{
-    document.getElementById('mode3dOverlay').classList.remove('active');
-    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
-    document.querySelector('[data-mode="simulation"]').classList.add('active');
-  });
-
-  // Hide loading screen
-  setTimeout(()=>{
-    document.getElementById('loadingScreen').style.display = 'none';
-  }, 1200);
-
-  updateStatusUI();
-}
-
-// Start
-window.addEventListener('DOMContentLoaded', init);
+loadAll().then(()=>document.getElementById('loader').classList.add('done'))
+  .catch(err=>{console.error(err);document.getElementById('lmsg').textContent=T('back')+err.message;document.getElementById('lmsg').style.color='#f85149'});
 </script>
 </body>
 </html>
