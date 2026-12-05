@@ -288,7 +288,8 @@ svg.addEventListener('pointerdown',e=>{if(e.target.closest('.e,.blk'))return;dra
 svg.addEventListener('pointermove',e=>{if(!drag)return;const k=vb[2]/svg.clientWidth;vb[0]-=(e.clientX-drag.x)*k;vb[1]-=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};setVB()});
 svg.addEventListener('pointerup',()=>drag=null);
 svg.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89,r=svg.getBoundingClientRect(),mx=vb[0]+(e.clientX-r.left)/r.width*vb[2],my=vb[1]+(e.clientY-r.top)/r.height*vb[3];vb=[mx-(mx-vb[0])*f,my-(my-vb[1])*f,vb[2]*f,vb[3]*f];setVB()},{passive:false});
-/* ===== Keyboard shortcuts ===== */\ndocument.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea,[contenteditable=true]'))return;if(e.key==='/' ){e.preventDefault();document.getElementById('tagSearch')?.focus()}else if(e.key.toLowerCase()==='f'){fit()}else if(e.key.toLowerCase()==='e'){exportCurrentSvg()}});\n/* ===== Loop ===== */
+/* ===== Keyboard shortcuts ===== */
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea,[contenteditable=true]'))return;if(e.key==='/' ){e.preventDefault();document.getElementById('tagSearch')?.focus()}else if(e.key.toLowerCase()==='f'){fit()}else if(e.key.toLowerCase()==='e'){exportCurrentSvg()}});\n/* ===== Loop ===== */
 function trend(){const o=E[sel],el=document.getElementById('tr');if(!el||!o||!o.h)return;const C={t:'#f0883e',p:'#58a6ff',l:'#3fb950'};let h='';for(const k in o.h){const a=o.h[k];if(a.length<2)continue;const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1;h+=`<polyline fill="none" stroke="${C[k]}" stroke-width="1.6" points="${a.map((v,i)=>(i/119*240).toFixed(1)+','+(56-(v-mn)/r*50).toFixed(1)).join(' ')}"/>`}el.innerHTML=h}
 function tick(dt){if(dt>0)step(dt);else{solve();step(.0001)}paint();paintAlarms();trend();if(sel&&E[sel]&&dt>0&&(tick.n=(tick.n||0)+1)%8==0)panel()}
 Object.values(E).forEach(o=>{if(o.l!==undefined)o.lv=o.l});
