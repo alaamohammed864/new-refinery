@@ -21,7 +21,7 @@ svg{width:100%;height:100%;display:block;touch-action:none}
 #panel{background:#161b22;border-inline-start:1px solid #30363d;padding:10px;overflow-y:auto}
 #alm{background:#161b22;border-top:1px solid #30363d;overflow-y:auto;padding:4px 8px}
 .ar{display:flex;gap:8px;align-items:center;padding:2px 0;font-family:Consolas,monospace;font-size:11px}
-.ar b{color:#f85149}.ar.k b{color:#d29922}.ar.k{opacity:.7}
+.ar b{color:#f85149}.ar.k b{color:#d29922}.ar.k{opacity:.7}.ar.high{border-inline-start:3px solid #f85149;padding-inline-start:6px}.ar.medium{border-inline-start:3px solid #d29922;padding-inline-start:6px}
 #badge{padding:3px 9px;border-radius:10px;background:#21262d}#badge.a{background:#8b0000;color:#fff;animation:bl 1s steps(2) infinite}
 @keyframes bl{50%{opacity:.4}}
 h3{font-size:14px;color:#fff;margin-bottom:2px}.mut{color:#8b949e}
@@ -182,7 +182,7 @@ function step(dt){
  solve();
  all.forEach(o=>{o.pw=all.some(q=>q.psv===o.tag&&q.pass)});
  // alarms
- const now={};const A=(k,tag,msg)=>now[k]={tag,msg};
+ const now={};const A=(k,tag,msg)=>now[k]={tag,msg,priority:/TRIP|HIGH-HIGH|LOW-LOW|PSV/i.test(msg)?'HIGH':'MEDIUM'};
  all.forEach(o=>{
   if(o.l!==undefined){if(o.lv>90)A(o.tag+'LH',o.tag,'Level HIGH-HIGH '+o.lv.toFixed(0)+'%');if(o.lv<10)A(o.tag+'LL',o.tag,'Level LOW-LOW '+o.lv.toFixed(0)+'%')}
   if(o.p&&o.cur.p>o.p[1])A(o.tag+'PH',o.tag,'Pressure HIGH '+o.cur.p.toFixed(1)+' bar');
@@ -272,10 +272,10 @@ function paint(){kpi();
  });
 }
 function paintAlarms(){
- const ks=Object.keys(alarms),act=ks.filter(k=>alarms[k].act&&!alarms[k].ack).length,tot=ks.filter(k=>alarms[k].act).length;
+ const ks=Object.keys(alarms).sort((a,b)=>(alarms[b].priority==='HIGH'?1:0)-(alarms[a].priority==='HIGH'?1:0)),act=ks.filter(k=>alarms[k].act&&!alarms[k].ack).length,tot=ks.filter(k=>alarms[k].act).length;
  const b=document.getElementById('badge');if(b){b.textContent='⚠ '+tot;b.className=act?'a':''}
  const el=document.getElementById('alm');
- el.innerHTML=ks.length?ks.map(k=>{const a=alarms[k];return `<div class="ar ${a.ack?'k':''}"><span>${a.t}</span><b>${a.tag}</b><span>${a.msg}${a.act?'':' (returned to normal)'}</span>${a.ack?'':`<button data-k="${k}">${T('ack')}</button>`}</div>`}).join(''):`<div class="mut">${T('none')}</div>`;
+ el.innerHTML=ks.length?ks.map(k=>{const a=alarms[k];return `<div class="ar ${a.priority==='HIGH'?'high':'medium'} ${a.ack?'k':''}"><span>${a.t}</span><b>${a.tag}</b><span>${a.msg}${a.act?'':' (returned to normal)'}</span>${a.ack?'':`<button data-k="${k}">${T('ack')}</button>`}</div>`}).join(''):`<div class="mut">${T('none')}</div>`;
 }
 /* ===== Panel ===== */
 function panel(){
