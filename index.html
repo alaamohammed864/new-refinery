@@ -162,6 +162,15 @@ async function loadAll(){
   }
   throw last;
 }
+function focusTag3D(tag){
+  const wanted=String(tag||'').trim().toUpperCase();if(!wanted)return false;
+  let match=null;root.traverse(o=>{if(match||!o.isMesh)return;const n=String(o.name||'').trim().toUpperCase(),t=String(o.userData?.tag||'').trim().toUpperCase();if(t===wanted||n===wanted||n.includes(wanted))match=o;});
+  if(!match){console.warn('No verified 3D mesh mapping for tag:',wanted);return false;}
+  root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(match);if(box.isEmpty())return false;
+  const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),distance=Math.max(size.length()*2.2,world.size*.018,6);
+  controls.enabled=true;camera.position.copy(center).add(new THREE.Vector3(1,.7,1).normalize().multiplyScalar(distance));controls.target.copy(center);camera.lookAt(center);controls.update();
+  return true;
+}
 function frameWorld(){
   world.box.setFromObject(root);
   const s=world.box.getSize(new THREE.Vector3()),c=world.box.getCenter(new THREE.Vector3());
@@ -309,7 +318,7 @@ document.getElementById('tab3d').onclick=()=>setTab('3d');
 document.getElementById('tabPid').onclick=()=>setTab('pid');
 // if this page is itself loaded inside the P&ID frame (wrong pid.html), hide the tab instead of nesting forever
 if(self!==top)document.getElementById('tabPid').style.display='none';
-addEventListener('message',e=>{if(e.data&&e.data.type==='show3d')setTab('3d')});
+addEventListener('message',e=>{if(!e.data)return;if(e.data.type==='show3d')setTab('3d');if(e.data.type==='focus3d'){setTab('3d');requestAnimationFrame(()=>{if(!focusTag3D(e.data.tag))console.warn('3D focus unavailable: add a verified tag-to-mesh mapping for',e.data.tag)})}});
 
 /* ---------- Main loop: never cancelled, so nothing can "freeze" ---------- */
 const clock=new THREE.Clock();
