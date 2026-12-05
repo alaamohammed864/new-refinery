@@ -61,3 +61,12 @@ Heat capacities are assumed by stream family and inlet temperature falls back to
 ## P&ID symbol legend
 
 The P&ID toolbar includes a bilingual `ISA` legend for the simplified equipment symbols currently drawn by the page. The accompanying `data/isa-symbols.json` records the symbol keys, bilingual names, example tag families, and limitations. This is a reading/training aid, not a complete implementation of ISA-5.1. No claim of symbol-by-symbol conformance is made without the approved project legend and issued P&IDs. Equipment symbols must be checked against the project drafting standard before engineering issue or construction use.
+
+
+## Conceptual line list and instrument signals
+
+The bilingual LINE / SIGNALS register is generated from the existing conceptual `PP` stream-connection array. It displays the current source and destination tags (including off-plot boundaries), service/stream labels, and only those nominal mass-flow values explicitly present in the data. `ROW-###` is a derived screen index based on array order; it is not an engineering line number and must not be copied into issued drawings or line lists.
+
+The model does not provide approved line numbers, pipe NPS/diameter, material specification, schedule, pressure class, corrosion allowance, insulation/tracing, design conditions, or piping class. The register therefore displays “Not provided” for specification and a dash where a nominal flow is absent; it does not infer or generate engineering design values.
+
+The Instrument Signals tab lists only the four controller relationships already present in the training model (FIC-1001, LIC-1001, PIC-1001 and TIC-1001). The dashed sample is a legend cue, not a physical signal route on the P&ID. No cable schedule, I/O list, JB allocation, loop wiring, protocol, PLC/DCS mapping, or field-instrument installation data is available. All relationships remain conceptual training logic, not verified instrumentation design.
