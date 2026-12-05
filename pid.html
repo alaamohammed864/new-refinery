@@ -213,7 +213,8 @@ function renderRegister(mode='lines'){
   ['signals',ar?'علاقات الإشارات':'Signal Relationships'],
   ['index',ar?'فهرس الأجهزة':'Instrument Index'],
   ['io',ar?'سجل I/O':'I/O Register'],
-  ['equipment',ar?'سجل المعدات':'Equipment Register']
+  ['equipment',ar?'سجل المعدات':'Equipment Register'],
+  ['rotating',ar?'أداء المضخات والضواغط':'Pump & Compressor Performance']
  ];
  const tabHtml='<div class="regtabs">'+tabs.map(t=>'<button data-reg="'+t[0]+'" class="'+(mode===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>';
  const instruments=[
@@ -245,6 +246,13 @@ function renderRegister(mode='lines'){
   body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Equipment tag</th><th>Equipment / service</th><th>Unit</th><th>Type</th><th>Simulated process values</th><th>Connected streams</th><th>Design pressure</th><th>Design temperature</th><th>Material / code</th><th>Vendor / datasheet</th></tr></thead><tbody>';
   body+=Object.values(E).map(o=>'<tr><td><b><span class="reglink" data-focus="'+o.tag+'">'+o.tag+'</span></b></td><td>'+o.name+'</td><td>'+o.u.toUpperCase()+'</td><td>'+(typeName[o.type]||o.type)+'</td><td>'+process(o)+'</td><td>'+(o.ins.length+' IN / '+o.outs.length+' OUT')+'</td><td>Not provided</td><td>Not provided</td><td>Not provided</td><td>Not provided</td></tr>').join('');
   body+='</tbody></table></div><p class="regnote">'+(ar?'القيم التشغيلية المعروضة محاكاة تعليمية وليست ضغوط أو درجات حرارة تصميمية. بيانات MAWP، الكود، المواد، السماكات، الأبعاد، الأوزان، بيانات المحركات والمنحنيات وبيانات المصنع غير متوفرة؛ لذلك تظهر كـ Not provided دون تخمين.':'Displayed process values are simulated training values, not mechanical design ratings. MAWP, design code, materials, thicknesses, dimensions, weights, motor data, curves and vendor information were not supplied and are explicitly left as Not provided.')+'</p>';
+ }else if(mode==='rotating'){
+  const rotating=Object.values(E).filter(o=>o.type==='pump'||o.type==='comp');
+  const status=o=>o.pass?(ar?'يعمل بالمحاكاة':'Running (simulation)'):(ar?'متوقف / لا يوجد مسار فعال':'Stopped / no active path');
+  const streamText=o=>{const links=[...o.ins,...o.outs].filter(x=>Number.isFinite(x.f));return links.length?links.map(x=>'ROW-'+String(x.i+1).padStart(3,'0')+' '+x.an+' → '+x.bn+': '+x.f.toLocaleString('en-US')+' kg/h').join('<br>'):(ar?'لا يوجد تدفق اسمي موثق على خط متصل':'No documented nominal flow on a connected stream')};
+  body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Tag / service</th><th>Type</th><th>Simulation status</th><th>Speed command</th><th>Connected nominal stream data (as entered)</th><th>Pressure / performance</th><th>Mechanical ratings</th></tr></thead><tbody>';
+  body+=rotating.map(o=>'<tr><td><b><span class="reglink" data-focus="'+o.tag+'">'+o.tag+'</span></b><br>'+o.name+'</td><td>'+(o.type==='pump'?(ar?'مضخة':'Pump'):(ar?'ضاغط':'Compressor'))+'</td><td data-rot-status="'+o.tag+'">'+status(o)+'</td><td><input type="range" min="0" max="100" step="1" value="'+(o.speedPct??100)+'" data-speed-tag="'+o.tag+'" style="width:110px;vertical-align:middle"><b data-speed-value="'+o.tag+'">'+(o.speedPct??100)+'%</b></td><td>'+streamText(o)+'</td><td>'+(Number.isFinite(o.cur.p)?o.cur.p.toFixed(2)+' bar '+(ar?'ضغط محاكى':'simulated pressure'):(ar?'غير ممثل في النموذج':'Not modeled'))+'</td><td>Rated flow: Not provided<br>Head / pressure ratio: Not provided<br>Rated speed / power: Not provided<br>Efficiency / curve / map: Not provided</td></tr>').join('');
+  body+='</tbody></table></div><p class="regnote">'+(ar?'منزلق السرعة يعدّل معامل التدفق النوعي في المحاكاة فقط؛ لا يحسب منحنى مضخة أو نقطة تشغيل هيدروليكية أو خريطة ضاغط. قيم التدفق المعروضة مأخوذة فقط من قيم kg/h المكتوبة صراحة في PP وليست قياسات آنية. لا تتوفر منحنيات المصنع أو الرفع أو الكفاءة أو NPSHr أو الضغط التفاضلي أو نسب الانضغاط.':'The speed slider changes only the simulation flow factor; it does not calculate a hydraulic pump curve, operating point or compressor map. Flow values are only explicitly entered kg/h values from PP, not live measurements. Vendor curves, head, efficiency, NPSHr, differential pressure and compression ratios were not supplied.')+'</p>';
  }else{
   body='<div style="overflow:auto;max-height:calc(100% - 150px)"><table><thead><tr><th>Controller</th><th>Direction</th><th>Variable / destination</th><th>Signal implementation</th><th>I/O channel</th><th>PLC / DCS</th></tr></thead><tbody>'
   body+=instruments.map(x=>'<tr><td>'+x.tag+'</td><td>INPUT</td><td>'+x.pv+' ('+x.pvUnit+')</td><td>Simulated internal PV</td><td>Not assigned</td><td>Not mapped</td></tr><tr><td>'+x.tag+'</td><td>OUTPUT</td><td>'+x.out+' · '+x.outText+' ('+x.unit+')</td><td>Simulated internal command</td><td>Not assigned</td><td>Not mapped</td></tr>').join('');
@@ -255,6 +263,7 @@ function renderRegister(mode='lines'){
  el.querySelector('#regClose').onclick=()=>el.classList.remove('open');
  el.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>renderRegister(b.dataset.reg));
  el.querySelectorAll('[data-focus]').forEach(a=>a.onclick=()=>{el.classList.remove('open');focusEquipment(a.dataset.focus)});
+ el.querySelectorAll('[data-speed-tag]').forEach(r=>r.oninput=()=>{const o=E[r.dataset.speedTag];if(!o)return;o.speedPct=Number(r.value);const v=el.querySelector('[data-speed-value="'+o.tag+'"]');if(v)v.textContent=o.speedPct+'%';tick(0);el.querySelectorAll('[data-rot-status]').forEach(x=>{const q=E[x.dataset.rotStatus];if(q)x.textContent=q.pass?(ar?'يعمل بالمحاكاة':'Running (simulation)'):(ar?'متوقف / لا يوجد مسار فعال':'Stopped / no active path')})});
 }
 
 function renderIsaLegend(){
