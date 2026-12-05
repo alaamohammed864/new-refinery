@@ -75,12 +75,13 @@ body.nopanels #walk .hint,body.nopanels #walk .movepad{display:none}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
-/* ---------- CONFIG: the three model files (put next to index.html) ---------- */
+/* ---------- CONFIG: model variants (same refinery, different quality). The first one that loads is used ---------- */
 const GLB_FILES = [
-  'refinery-v8-7ebd12aeac.glb.gz',
-  'refinery-v8-90ceda9f07.glb.gz',
-  'refinery-v8-28044cf11f.glb.gz'
+  'refinery-meshopt-webp-q82-optimized.glb.gz',
+  'refinery-meshopt-webp-optimized.glb.gz',
+  'refinery-meshopt-webp-simplified-e005-meshopt.glb.gz'
 ];
 
 /* ---------- i18n ---------- */
@@ -144,22 +145,22 @@ async function gunzip(buf){
   }
   return buf; // server already decompressed it
 }
-const loader=new GLTFLoader();
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const parse=b=>new Promise((res,rej)=>loader.parse(b,'',res,rej));
 
 async function loadAll(){
-  const bar=document.querySelector('#bar i'),msg=document.getElementById('lmsg');
-  const prog=GLB_FILES.map(()=>0);
-  const upd=()=>{bar.style.width=(prog.reduce((a,b)=>a+b,0)/GLB_FILES.length*100)+'%'};
-  const results=await Promise.all(GLB_FILES.map(async(f,i)=>{
-    const raw=await fetchBuf(f,(g,t)=>{prog[i]=t?Math.min(g/t,1)*.8:.4;upd()});
-    prog[i]=.85;upd();
-    const buf=await gunzip(raw);prog[i]=.92;upd();
-    const gltf=await parse(buf);prog[i]=1;upd();
-    return gltf.scene;
-  }));
-  results.forEach(s=>root.add(s));
-  frameWorld();
+  const bar=document.querySelector('#bar i');
+  let last=null;
+  for(const f of GLB_FILES){
+    try{
+      const raw=await fetchBuf(f,(g,t)=>{bar.style.width=(t?g/t*80:40)+'%'});
+      bar.style.width='88%';
+      const buf=await gunzip(raw);bar.style.width='94%';
+      const gltf=await parse(buf);bar.style.width='100%';
+      root.add(gltf.scene);frameWorld();return;
+    }catch(e){console.warn('model failed:',f,e);last=e}
+  }
+  throw last;
 }
 function frameWorld(){
   world.box.setFromObject(root);
