@@ -119,7 +119,7 @@ const camera=new THREE.PerspectiveCamera(55,1,0.1,10000);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.08;
 const root=new THREE.Group();scene.add(root);
-const world={box:new THREE.Box3(),size:100,groundY:0,home:null};
+const world={box:new THREE.Box3(),size:100,groundY:0,floorY:0,bounds:new THREE.Box3(),home:null};
 
 function resize(){
   const w=innerWidth,h=innerHeight;
@@ -166,24 +166,52 @@ function frameWorld(){
   world.box.setFromObject(root);
   const s=world.box.getSize(new THREE.Vector3()),c=world.box.getCenter(new THREE.Vector3());
   world.size=Math.max(s.x,s.y,s.z,1);world.groundY=world.box.min.y;
+  root.updateMatrixWorld(true);detectFloor();
   camera.near=world.size/5000;camera.far=world.size*30;camera.updateProjectionMatrix();
-  const g=new THREE.GridHelper(world.size*3,60,0x667788,0x8899aa);g.position.set(c.x,world.groundY-world.size*.0005,c.z);
+  const g=new THREE.GridHelper(world.size*3,60,0x667788,0x8899aa);g.position.set(c.x,world.floorY+world.size*.0003,c.z);
   g.material.transparent=true;g.material.opacity=.35;scene.add(g);
   camera.position.set(c.x+world.size*.8,c.y+world.size*.55,c.z+world.size*.8);
   controls.target.copy(c);controls.minDistance=world.size*.02;controls.maxDistance=world.size*4;
   controls.maxPolarAngle=Math.PI*.495;controls.update();
 }
 
+/* ---------- Plant floor & walk bounds ---------- */
+function detectFloor(){
+  // plant floor = the largest flat, wide mesh (ground slab); its top surface is the walking level
+  const W=world.box.max.x-world.box.min.x,D=world.box.max.z-world.box.min.z,b=new THREE.Box3();
+  let best=null,area=0;
+  root.traverse(o=>{
+    if(!o.isMesh)return;b.setFromObject(o);
+    const dx=b.max.x-b.min.x,dz=b.max.z-b.min.z,dy=b.max.y-b.min.y;
+    if(dx>=.35*W&&dz>=.35*D&&dy<=.03*world.size&&dx*dz>area){area=dx*dz;best=b.clone()}
+  });
+  world.floorY=best?best.max.y:world.box.min.y;
+  world.bounds=(best||world.box).clone();
+  const m=world.size*.01;
+  world.bounds.min.x+=m;world.bounds.max.x-=m;world.bounds.min.z+=m;world.bounds.max.z-=m;
+}
+const rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0),rcO=new THREE.Vector3();
+function sampleFloor(fromY){
+  // ray from just above the feet: finds the surface under us (floor, platform, ramp) without climbing roofs
+  rcO.set(camera.position.x,fromY+eye()*.5,camera.position.z);
+  rc.set(rcO,DOWN);rc.far=eye()*4;
+  const hit=rc.intersectObject(root,true)[0];
+  return hit?Math.max(hit.point.y,world.floorY):world.floorY;
+}
+
 /* ---------- Walk mode ---------- */
-const walk={on:false,yaw:0,pitch:0,keys:new Set(),held:new Set(),mult:1,mouseLook:false,saved:null,drag:null};
+const walk={floor:0,timer:0,on:false,yaw:0,pitch:0,keys:new Set(),held:new Set(),mult:1,mouseLook:false,saved:null,drag:null};
 const eye=()=>Math.min(Math.max(world.size/450,.4),3);
 function enterWalk(){
   if(walk.on)return;
   walk.saved={pos:camera.position.clone(),target:controls.target.clone()};
   const d=new THREE.Vector3();camera.getWorldDirection(d);
   walk.yaw=Math.atan2(-d.x,-d.z);walk.pitch=0;
-  const c=world.box.getCenter(new THREE.Vector3());
-  camera.position.set(world.box.max.x+(c.x-world.box.max.x)*.15,world.groundY+eye(),world.box.max.z+(c.z-world.box.max.z)*.15);
+  const bb=world.bounds,bs=bb.getSize(new THREE.Vector3());
+  camera.position.set(bb.max.x-bs.x*.12,world.floorY+eye(),bb.max.z-bs.z*.12);
+  walk.yaw=Math.atan2(-(bb.min.x+bs.x/2-camera.position.x),-(bb.min.z+bs.z/2-camera.position.z));
+  walk.floor=sampleFloor(world.floorY);walk.timer=0;
+  camera.position.y=walk.floor+eye();
   camera.rotation.order='YXZ';
   controls.enabled=false;walk.on=true;
   document.body.classList.add('walking');
@@ -215,7 +243,12 @@ function applyWalk(dt){
   const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
   camera.position.x+=(-sy*f+cy*r)*sp*dt;
   camera.position.z+=(-cy*f-sy*r)*sp*dt;
-  camera.position.y=world.groundY+eye();
+  const bb=world.bounds;
+  camera.position.x=Math.min(Math.max(camera.position.x,bb.min.x),bb.max.x);
+  camera.position.z=Math.min(Math.max(camera.position.z,bb.min.z),bb.max.z);
+  walk.timer+=dt;
+  if(walk.timer>.08){walk.timer=0;walk.floor=sampleFloor(camera.position.y-eye())}
+  camera.position.y+=(walk.floor+eye()-camera.position.y)*Math.min(1,dt*10);
   camera.rotation.set(walk.pitch,walk.yaw,0);
 }
 addEventListener('keydown',e=>{
