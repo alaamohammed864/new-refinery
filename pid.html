@@ -14,6 +14,7 @@ button:hover{background:#30363d}button.on{background:#094771;border-color:#1f6fe
 #bar .sp{flex:1}
 #tagSearch{width:150px;min-width:110px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:5px 8px;direction:ltr}
 #loopbox{display:none;position:fixed;z-index:20;top:54px;right:12px;width:min(620px,calc(100vw - 24px));max-height:72vh;overflow:auto;background:#161b22;border:1px solid #485568;border-radius:8px;padding:12px;box-shadow:0 12px 36px #000b;direction:inherit}#loopbox.open{display:block}.loopcard{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid #30363d}.loopcard input{max-width:100%;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:4px}.loopmeta{font:11px Consolas,monospace;color:#8b949e;direction:ltr}.loopnote{color:#d29922;font-size:11px;margin:8px 0}
+#isaBox{display:none;position:fixed;z-index:22;inset:8vh 5vw;background:#161b22;border:1px solid #485568;border-radius:8px;padding:14px;box-shadow:0 12px 36px #000d;overflow:auto;direction:inherit}#isaBox.open{display:block}.isa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px}.isa-item{border:1px solid #30363d;border-radius:6px;padding:10px;background:#0d1117}.isa-item b{display:block;font-size:12px}.isa-item small{display:block;color:#8b949e;font-size:10px;margin-top:3px}.isa-note{font-size:11px;color:#d29922;margin-top:12px;line-height:1.6}
 #historybox{display:none;position:fixed;z-index:21;inset:7vh 3vw;background:#161b22;border:1px solid #485568;border-radius:8px;padding:14px;box-shadow:0 12px 36px #000d;overflow:auto;direction:inherit}#historybox.open{display:block}#historybox table{width:100%;border-collapse:collapse;font:11px Consolas,monospace;direction:ltr}#historybox th,#historybox td{padding:6px;border-bottom:1px solid #30363d;text-align:right;white-space:nowrap}#historybox th{position:sticky;top:0;background:#21262d;color:#c9d1d9}#historybox select{margin:8px 4px;max-width:100%}.histhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}.histactions{display:flex;gap:6px;flex-wrap:wrap}.histnote{color:#8b949e;margin:8px 0;font-size:11px}
 body.high-contrast{background:#000;color:#fff}body.high-contrast #bar,body.high-contrast #panel,body.high-contrast #alm{background:#000;border-color:#fff}body.high-contrast #cv{background:#000}body.high-contrast .mut,body.high-contrast .nm,body.high-contrast .pl{color:#fff;fill:#fff}body.high-contrast button,body.high-contrast #tagSearch{background:#000;color:#fff;border-color:#fff}
 #main{display:grid;grid-template-columns:1fr 290px;min-height:0}
@@ -60,6 +61,7 @@ h3{font-size:14px;color:#fff;margin-bottom:2px}.mut{color:#8b949e}
  <div id="alm"></div>
  <div id="loopbox" role="dialog" aria-label="PID controller faceplates"></div>
  <div id="historybox" role="dialog" aria-label="Process historian"></div>
+ <div id="isaBox" role="dialog" aria-label="P&ID symbol legend"></div>
 </div>
 <script>
 /* ===== i18n ===== */
@@ -198,6 +200,13 @@ function step(dt){
  for(const k in now){if(!alarms[k]){alarms[k]={...now[k],t:new Date().toLocaleTimeString('en-GB'),ack:false,act:true}}else{alarms[k].msg=now[k].msg;alarms[k].act=true}}
  for(const k in alarms){if(!now[k]){if(alarms[k].act){alarms[k].act=false}if(alarms[k].ack||true){if(!alarms[k].act&&alarms[k].ack)delete alarms[k]}}}
 }
+/* ===== P&ID symbol legend ===== */
+function renderIsaLegend(){
+ const el=document.getElementById('isaBox');
+ const items=[['Centrifugal pump','مضخة طرد مركزي','P-1001'],['Compressor','ضاغط','K-1001'],['Manual valve','صمام يدوي','HV'],['Control valve','صمام تحكم','FV'],['Pressure safety valve','صمام أمان ضغط','PSV'],['Storage vessel','خزان','V'],['Column','عمود تقطير','C'],['Heat exchanger','مبادل حراري','E'],['Fired heater','فرن تسخين','F'],['Spherical vessel','خزان كروي','S']];
+ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>SYMBOL LEGEND · P&ID</b><button id="isaClose">✕</button></div><div class="isa-grid">'+items.map(x=>'<div class="isa-item"><b>'+(lang==='ar'?x[1]:x[0])+'</b><small>'+x[2]+'</small></div>').join('')+'</div><p class="isa-note">'+(lang==='ar'?'رموز تخطيطية مبسطة للتدريب والقراءة. ليست مكتبة مطابقة أو معتمدة بالكامل لمعيار ISA-5.1؛ يجب اعتماد الرموز النهائية من Legend المشروع والرسومات الهندسية المعتمدة.':'Simplified schematic training symbols, not a complete or certified ISA-5.1 library. Final symbols must follow the project legend and approved engineering drawings.')+'</p>';
+ el.classList.add('open');el.querySelector('#isaClose').onclick=()=>el.classList.remove('open');
+}
 /* ===== Geometry ===== */
 const port=(o,s)=>{const d=s[0],f=s.length>1?parseFloat('0'+s.slice(1)):.5,[w,h]=SZ[o.type];return{d,x:o.x+(d=='L'?0:d=='R'?w:w*f),y:o.y+(d=='T'?0:d=='B'?h:h*f)}};
 const H=d=>d=='L'||d=='R';
@@ -331,11 +340,12 @@ trend();document.getElementById('bt').onclick=()=>{o.on=!o.on;tick(0);panel()};
 /* ===== Bar / nav ===== */
 const SCN=[['P-1001 trip',['P-1001']],['Cooling water loss (P-5002)',['P-5002']],['Boiler trip (U-5001)',['U-5001']],['Block V-1001 gas outlet (K-1001 off) → PSV',['K-1001']],['Diesel export pump trip (P-6012)',['P-6012']],['Fuel gas loss (FG-001)',['FG-001']]];
 function bar(){
- document.getElementById('bar').innerHTML=`<span class="brand">VARNHOLT<i>·</i>HMI</span><button data-u="ov" class="${cur=='ov'?'on':''}">${T('ov')}</button>`+SH.map(s=>`<button data-u="${s[0]}" class="${cur==s[0]?'on':''}">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</button>`).join('')+`<span class="sp"></span><input id="tagSearch" type="search" placeholder="${T('search')}" aria-label="${T('search')}" list="tagList"><datalist id="tagList">${Object.values(E).map(o=>`<option value="${o.tag}">${o.name}</option>`).join('')}</datalist><button id="fitBtn" title="${T('fit')}">${T('fit')}</button><button id="loopsBtn">PID</button><button id="historyBtn">HIST</button><button id="svgBtn" title="${T('exportSvg')}">SVG</button><button id="contrastBtn" title="${T('contrast')}">◐</button><span class="kp" id="k1"></span><span class="kp" id="k2"></span><span class="kp" id="k3"></span><span id="badge"></span><select id="sc"><option value="">${T('sc')}</option>${SCN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select><button id="rs">${T('reset')}</button><button id="lg">${lang=='ar'?'EN':'عربي'}</button>`;
+ document.getElementById('bar').innerHTML=`<span class="brand">VARNHOLT<i>·</i>HMI</span><button data-u="ov" class="${cur=='ov'?'on':''}">${T('ov')}</button>`+SH.map(s=>`<button data-u="${s[0]}" class="${cur==s[0]?'on':''}">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</button>`).join('')+`<span class="sp"></span><input id="tagSearch" type="search" placeholder="${T('search')}" aria-label="${T('search')}" list="tagList"><datalist id="tagList">${Object.values(E).map(o=>`<option value="${o.tag}">${o.name}</option>`).join('')}</datalist><button id="fitBtn" title="${T('fit')}">${T('fit')}</button><button id="loopsBtn">PID</button><button id="historyBtn">HIST</button><button id="isaBtn">ISA</button><button id="svgBtn" title="${T('exportSvg')}">SVG</button><button id="contrastBtn" title="${T('contrast')}">◐</button><span class="kp" id="k1"></span><span class="kp" id="k2"></span><span class="kp" id="k3"></span><span id="badge"></span><select id="sc"><option value="">${T('sc')}</option>${SCN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select><button id="rs">${T('reset')}</button><button id="lg">${lang=='ar'?'EN':'عربي'}</button>`;
  document.getElementById('tagSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();focusEquipment(e.target.value)}};
  document.getElementById('fitBtn').onclick=()=>fit();
  document.getElementById('loopsBtn').onclick=()=>{const p=document.getElementById('loopbox');if(p.classList.contains('open'))p.classList.remove('open');else renderLoops()};
   document.getElementById('historyBtn').onclick=()=>renderHistory();
+ document.getElementById('isaBtn').onclick=()=>renderIsaLegend();
  document.getElementById('svgBtn').onclick=exportCurrentSvg;
  document.getElementById('contrastBtn').onclick=()=>document.body.classList.toggle('high-contrast');
  document.getElementById('sc').onchange=e=>{if(e.target.value!=='')SCN[e.target.value][1].forEach(t=>E[t].on=false);e.target.value='';tick(0)};
