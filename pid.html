@@ -204,7 +204,19 @@ function step(dt){
 function renderIsaLegend(){
  const el=document.getElementById('isaBox');
  const items=[['Centrifugal pump','مضخة طرد مركزي','P-1001'],['Compressor','ضاغط','K-1001'],['Manual valve','صمام يدوي','HV'],['Control valve','صمام تحكم','FV'],['Pressure safety valve','صمام أمان ضغط','PSV'],['Storage vessel','خزان','V'],['Column','عمود تقطير','C'],['Heat exchanger','مبادل حراري','E'],['Fired heater','فرن تسخين','F'],['Spherical vessel','خزان كروي','S']];
- el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>SYMBOL LEGEND · P&ID</b><button id="isaClose">✕</button></div><div class="isa-grid">'+items.map(x=>'<div class="isa-item"><b>'+(lang==='ar'?x[1]:x[0])+'</b><small>'+x[2]+'</small></div>').join('')+'</div><p class="isa-note">'+(lang==='ar'?'رموز تخطيطية مبسطة للتدريب والقراءة. ليست مكتبة مطابقة أو معتمدة بالكامل لمعيار ISA-5.1؛ يجب اعتماد الرموز النهائية من Legend المشروع والرسومات الهندسية المعتمدة.':'Simplified schematic training symbols, not a complete or certified ISA-5.1 library. Final symbols must follow the project legend and approved engineering drawings.')+'</p>';
+ const art=[
+ '<circle cx="26" cy="22" r="16" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M16 12Q34 12 30 29L14 29Z" fill="none" stroke="#58a6ff" stroke-width="2"/>',
+ '<circle cx="26" cy="22" r="16" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M17 10L36 22L17 34Z" fill="none" stroke="#58a6ff" stroke-width="2"/>',
+ '<path d="M3 7L25 22L3 37ZM49 7L27 22L49 37Z" fill="none" stroke="#c9d1d9" stroke-width="2"/>',
+ '<path d="M3 12L25 27L3 42ZM49 12L27 27L49 42Z" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M26 27V9M14 9H38M14 2Q26 -3 38 2V9H14Z" fill="none" stroke="#58a6ff" stroke-width="2"/>',
+ '<path d="M8 36L26 13L44 36Z M26 13V6L19 2L33 -2L19 -6L26 -10" fill="none" stroke="#c9d1d9" stroke-width="2"/>',
+ '<rect x="11" y="7" width="30" height="34" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M11 11Q26 0 41 11" fill="none" stroke="#8b949e" stroke-width="2"/>',
+ '<rect x="14" y="2" width="24" height="42" rx="7" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M14 13H38M14 23H38M14 33H38" stroke="#8b949e"/>',
+ '<rect x="3" y="8" width="46" height="28" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M8 12L44 32M8 32L44 12" stroke="#58a6ff" stroke-width="2"/>',
+ '<rect x="4" y="4" width="44" height="38" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M16 34Q9 22 19 17Q17 8 25 13Q38 24 28 34Z" fill="#f0883e"/>',
+ '<circle cx="26" cy="22" r="19" fill="none" stroke="#c9d1d9" stroke-width="2"/><path d="M7 22H45" stroke="#8b949e" stroke-width="2"/>'
+ ];
+ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>SYMBOL LEGEND · P&ID</b><button id="isaClose">✕</button></div><div class="isa-grid">'+items.map((x,i)=>'<div class="isa-item"><svg viewBox="0 0 52 46" aria-hidden="true" style="width:52px;height:46px;float:left;margin:0 9px 0 0">'+art[i]+'</svg><b>'+(lang==='ar'?x[1]:x[0])+'</b><small>'+x[2]+'</small></div>').join('')+'</div><p class="isa-note">'+(lang==='ar'?'رموز تخطيطية مبسطة للتدريب والقراءة. ليست مكتبة مطابقة أو معتمدة بالكامل لمعيار ISA-5.1؛ يجب اعتماد الرموز النهائية من Legend المشروع والرسومات الهندسية المعتمدة.':'Simplified schematic training symbols, not a complete or certified ISA-5.1 library. Final symbols must follow the project legend and approved engineering drawings.')+'</p>';
  el.classList.add('open');el.querySelector('#isaClose').onclick=()=>el.classList.remove('open');
 }
 /* ===== Geometry ===== */
