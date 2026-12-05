@@ -121,7 +121,7 @@ const CTRL={
  FIC:{tag:'FIC-1001',service:'Crude charge flow',sp:50000,pv:50000,out:100,mode:'AUTO',bias:100,kp:.0012,ki:.00008,integral:0,reverse:false},
  LIC:{tag:'LIC-1001',service:'Overhead receiver level',sp:50,pv:50,out:50,mode:'AUTO',bias:50,kp:1.1,ki:.035,integral:0,reverse:true},
  PIC:{tag:'PIC-1001',service:'Overhead receiver pressure',sp:1.8,pv:1.8,out:50,mode:'AUTO',bias:50,kp:24,ki:.8,integral:0,reverse:true},
- TIC:{tag:'TIC-1001',service:'Crude heater outlet temperature',sp:360,pv:360,out:65,mode:'AUTO',bias:65,kp:.55,ki:.018,integral:0,reverse:false}
+ TIC:{tag:'TIC-1001',service:'Crude heater outlet temperature',sp:360,pv:360,out:100,mode:'AUTO',bias:100,kp:.55,ki:.018,integral:0,reverse:false}
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function controllerStep(dt){
