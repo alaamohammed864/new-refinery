@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VARNHOLT · 3D Refinery Digital Twin</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d1117;color:#d0d7de;font:13px 'Segoe UI',Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;color:inherit;cursor:pointer}
+#top{position:fixed;inset:0 0 auto 0;height:44px;z-index:30;display:flex;align-items:center;gap:6px;padding:0 10px;background:rgba(22,27,34,.92);border-bottom:1px solid #30363d;backdrop-filter:blur(6px)}
+#top .brand{font-weight:700;color:#fff;letter-spacing:.5px;margin-inline-end:10px;white-space:nowrap}
+.tab,.btn{padding:6px 14px;border:1px solid #30363d;border-radius:4px;background:#21262d}
+.tab:hover,.btn:hover{background:#30363d}
+.tab.on{background:#094771;border-color:#1f6feb;color:#fff}
+.sp{flex:1}
+#view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
+#pidWrap{position:fixed;inset:44px 0 0 0;z-index:20;background:#1e1e1e;display:none}
+#pidWrap.on{display:block}
+#pidWrap iframe{width:100%;height:100%;border:0}
+#loader{position:fixed;inset:0;z-index:50;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .4s}
+#loader.done{opacity:0;pointer-events:none}
+#bar{width:min(320px,70vw);height:6px;background:#21262d;border-radius:3px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#1f6feb;transition:width .2s}
+#lmsg{color:#8b949e;font-size:12px;text-align:center;padding:0 16px}
+#walk{position:fixed;inset:auto 0 0 0;z-index:40;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(22,27,34,.92);border-top:1px solid #30363d}
+body.walking #walk{display:flex}
+body.walking #top .tab{display:none}
+#walk .hint{color:#8b949e;font-size:12px}
+#walk .pad{display:flex;gap:3px;direction:ltr}
+#walk .pad button{width:34px;height:34px;border:1px solid #30363d;border-radius:4px;background:#21262d;touch-action:none}
+#walk .pad button:active{background:#094771}
+#walk .tgl.on{background:#094771;border-color:#1f6feb}
+#walk select{background:#21262d;border:1px solid #30363d;border-radius:4px;padding:6px}
+#exitWalk{background:#8b0000;border-color:#b22;color:#fff;font-weight:700}
+body.nopanels #top{display:none}
+body.nopanels #walk .hint,body.nopanels #walk .movepad{display:none}
+.movepad{display:none}
+@media(pointer:coarse){.movepad{display:flex}}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <span class="brand">VARNHOLT</span>
+  <button class="tab on" id="tab3d" data-i="t3d"></button>
+  <button class="tab" id="tabPid" data-i="tpid"></button>
+  <span class="sp"></span>
+  <button class="btn" id="btnWalk" data-i="walk"></button>
+  <button class="btn" id="btnLang">EN</button>
+</div>
+
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="pidWrap"><iframe id="pidFrame" title="P&ID" data-src="pid.html"></iframe></div>
+
+<div id="walk">
+  <span class="hint" data-i="hint"></span>
+  <div class="pad lookpad"><button data-look="l">◀</button><button data-look="u">▲</button><button data-look="d">▼</button><button data-look="r">▶</button></div>
+  <div class="pad movepad"><button data-mv="a">⟲</button><button data-mv="f">⬆</button><button data-mv="b">⬇</button><button data-mv="d">⟳</button></div>
+  <button class="btn tgl" id="btnMouse" data-i="mouse"></button>
+  <button class="btn tgl on" id="btnPanels" data-i="panels"></button>
+  <select id="spd"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+  <button class="btn" id="exitWalk" data-i="exit"></button>
+</div>
+
+<div id="loader">
+  <div style="font-size:15px;color:#fff;font-weight:600">VARNHOLT · 3D Digital Twin</div>
+  <div id="bar"><i></i></div>
+  <div id="lmsg" data-i="loading"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+/* ---------- CONFIG: the three model files (put next to index.html) ---------- */
+const GLB_FILES = [
+  'refinery-v8-7ebd12aeac.glb.gz',
+  'refinery-v8-90ceda9f07.glb.gz',
+  'refinery-v8-28044cf11f.glb.gz'
+];
+
+/* ---------- i18n ---------- */
+const I18N = {
+  ar:{t3d:'🌐 التوأم ثلاثي الأبعاد',tpid:'⚙ مخطط P&ID',walk:'🚶 وضع المشي',exit:'خروج من وضع المشي',
+      hint:'اسحب/المس المشهد للنظر · أسهم النظر · WASD/الأسهم للحركة',mouse:'نظر بالماوس',panels:'اللوحات',
+      loading:'جارٍ تحميل النموذج…',back:'فشل التحميل: '},
+  en:{t3d:'🌐 3D Twin',tpid:'⚙ P&ID',walk:'🚶 Walk Mode',exit:'EXIT WALK MODE',
+      hint:'Drag or touch scene · look arrows · WASD/arrow keys move',mouse:'Mouse look',panels:'Panels',
+      loading:'Loading model…',back:'Failed to load: '}
+};
+let lang='ar';
+try{lang=localStorage.getItem('vh-lang')||'ar'}catch(e){}
+const T=k=>I18N[lang][k];
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=T(n.dataset.i));
+  document.getElementById('btnLang').textContent=lang==='ar'?'EN':'عربي';
+  try{localStorage.setItem('vh-lang',lang)}catch(e){}
+}
+document.getElementById('btnLang').onclick=()=>{lang=lang==='ar'?'en':'ar';applyLang()};
+applyLang();
+
+/* ---------- Three.js scene (single, permanent render loop) ---------- */
+const canvas=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fb8d0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1,2,1.2);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,10000);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;
+const root=new THREE.Group();scene.add(root);
+const world={box:new THREE.Box3(),size:100,groundY:0,home:null};
+
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- Loading: fetch (with progress) -> gunzip -> parse ---------- */
+async function fetchBuf(url,onProg){
+  const r=await fetch(url);
+  if(!r.ok)throw new Error(url+' ('+r.status+')');
+  const total=+r.headers.get('content-length')||0;
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg(got,total)}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}
+  return out.buffer;
+}
+async function gunzip(buf){
+  const u=new Uint8Array(buf,0,2);
+  if(u[0]===0x1f&&u[1]===0x8b){
+    const ds=new DecompressionStream('gzip');
+    return new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+  return buf; // server already decompressed it
+}
+const loader=new GLTFLoader();
+const parse=b=>new Promise((res,rej)=>loader.parse(b,'',res,rej));
+
+async function loadAll(){
+  const bar=document.querySelector('#bar i'),msg=document.getElementById('lmsg');
+  const prog=GLB_FILES.map(()=>0);
+  const upd=()=>{bar.style.width=(prog.reduce((a,b)=>a+b,0)/GLB_FILES.length*100)+'%'};
+  const results=await Promise.all(GLB_FILES.map(async(f,i)=>{
+    const raw=await fetchBuf(f,(g,t)=>{prog[i]=t?Math.min(g/t,1)*.8:.4;upd()});
+    prog[i]=.85;upd();
+    const buf=await gunzip(raw);prog[i]=.92;upd();
+    const gltf=await parse(buf);prog[i]=1;upd();
+    return gltf.scene;
+  }));
+  results.forEach(s=>root.add(s));
+  frameWorld();
+}
+function frameWorld(){
+  world.box.setFromObject(root);
+  const s=world.box.getSize(new THREE.Vector3()),c=world.box.getCenter(new THREE.Vector3());
+  world.size=Math.max(s.x,s.y,s.z,1);world.groundY=world.box.min.y;
+  camera.near=world.size/5000;camera.far=world.size*30;camera.updateProjectionMatrix();
+  const g=new THREE.GridHelper(world.size*3,60,0x667788,0x8899aa);g.position.set(c.x,world.groundY-world.size*.0005,c.z);
+  g.material.transparent=true;g.material.opacity=.35;scene.add(g);
+  camera.position.set(c.x+world.size*.8,c.y+world.size*.55,c.z+world.size*.8);
+  controls.target.copy(c);controls.minDistance=world.size*.02;controls.maxDistance=world.size*4;
+  controls.maxPolarAngle=Math.PI*.495;controls.update();
+}
+
+/* ---------- Walk mode ---------- */
+const walk={on:false,yaw:0,pitch:0,keys:new Set(),held:new Set(),mult:1,mouseLook:false,saved:null,drag:null};
+const eye=()=>Math.min(Math.max(world.size/450,.4),3);
+function enterWalk(){
+  if(walk.on)return;
+  walk.saved={pos:camera.position.clone(),target:controls.target.clone()};
+  const d=new THREE.Vector3();camera.getWorldDirection(d);
+  walk.yaw=Math.atan2(-d.x,-d.z);walk.pitch=0;
+  const c=world.box.getCenter(new THREE.Vector3());
+  camera.position.set(world.box.max.x+(c.x-world.box.max.x)*.15,world.groundY+eye(),world.box.max.z+(c.z-world.box.max.z)*.15);
+  camera.rotation.order='YXZ';
+  controls.enabled=false;walk.on=true;
+  document.body.classList.add('walking');
+  document.getElementById('pidWrap').classList.remove('on');
+  canvas.focus();
+}
+function exitWalk(){
+  if(!walk.on)return;
+  walk.on=false;walk.keys.clear();walk.held.clear();walk.drag=null;walk.mouseLook=false;
+  if(document.pointerLockElement)document.exitPointerLock();
+  document.getElementById('btnMouse').classList.remove('on');
+  document.body.classList.remove('walking','nopanels');
+  document.getElementById('btnPanels').classList.add('on');
+  camera.rotation.order='XYZ';
+  camera.position.copy(walk.saved.pos);
+  controls.target.copy(walk.saved.target);
+  controls.enabled=true;controls.update();
+  setTab('3d');
+}
+function applyWalk(dt){
+  const sp=world.size*.02*walk.mult,k=walk.keys,h=walk.held;
+  const f=(k.has('KeyW')||k.has('ArrowUp')||h.has('f'))-(k.has('KeyS')||k.has('ArrowDown')||h.has('b'));
+  const r=(k.has('KeyD')||k.has('ArrowRight'))-(k.has('KeyA')||k.has('ArrowLeft'));
+  const turn=(h.has('ll')?1:0)-(h.has('lr')?1:0)+(h.has('a')?1:0)-(h.has('d')?1:0);
+  walk.yaw+=turn*1.4*dt;
+  if(h.has('lu'))walk.pitch+=1.2*dt;
+  if(h.has('ld'))walk.pitch-=1.2*dt;
+  walk.pitch=Math.max(-1.4,Math.min(1.4,walk.pitch));
+  const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
+  camera.position.x+=(-sy*f+cy*r)*sp*dt;
+  camera.position.z+=(-cy*f-sy*r)*sp*dt;
+  camera.position.y=world.groundY+eye();
+  camera.rotation.set(walk.pitch,walk.yaw,0);
+}
+addEventListener('keydown',e=>{
+  if(!walk.on||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+  walk.keys.add(e.code);
+});
+addEventListener('keyup',e=>walk.keys.delete(e.code));
+addEventListener('blur',()=>{walk.keys.clear();walk.held.clear()});
+// drag / touch look
+canvas.addEventListener('pointerdown',e=>{
+  if(!walk.on)return;
+  if(walk.mouseLook&&e.pointerType==='mouse'){canvas.requestPointerLock?.();return}
+  walk.drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!walk.on)return;
+  if(document.pointerLockElement===canvas){walk.yaw-=e.movementX*.0025;walk.pitch-=e.movementY*.0025;return}
+  if(!walk.drag)return;
+  walk.yaw-=(e.clientX-walk.drag.x)*.004;walk.pitch-=(e.clientY-walk.drag.y)*.004;
+  walk.drag={x:e.clientX,y:e.clientY};
+});
+const endDrag=()=>{walk.drag=null};
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+// Esc releases pointer lock -> only turn the toggle off; nothing else stops
+document.addEventListener('pointerlockchange',()=>{
+  if(!document.pointerLockElement&&walk.mouseLook){walk.mouseLook=false;document.getElementById('btnMouse').classList.remove('on')}
+});
+// on-screen hold buttons
+document.querySelectorAll('#walk [data-look],#walk [data-mv]').forEach(b=>{
+  const id=b.dataset.look?'l'+b.dataset.look:b.dataset.mv;
+  const on=e=>{e.preventDefault();walk.held.add(id)},off=()=>walk.held.delete(id);
+  b.addEventListener('pointerdown',on);
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));
+});
+document.getElementById('btnMouse').onclick=e=>{
+  walk.mouseLook=!walk.mouseLook;e.currentTarget.classList.toggle('on',walk.mouseLook);
+  if(!walk.mouseLook&&document.pointerLockElement)document.exitPointerLock();
+};
+document.getElementById('btnPanels').onclick=e=>{
+  document.body.classList.toggle('nopanels');
+  e.currentTarget.classList.toggle('on',!document.body.classList.contains('nopanels'));
+};
+document.getElementById('spd').onchange=e=>walk.mult=+e.target.value;
+document.getElementById('btnWalk').onclick=()=>{setTab('3d');enterWalk()};
+document.getElementById('exitWalk').onclick=exitWalk;
+
+/* ---------- Tabs: 3D is primary, P&ID is secondary ---------- */
+function setTab(t){
+  const pid=t==='pid';
+  document.getElementById('tab3d').classList.toggle('on',!pid);
+  document.getElementById('tabPid').classList.toggle('on',pid);
+  const w=document.getElementById('pidWrap'),fr=document.getElementById('pidFrame');
+  if(pid){if(!fr.src)fr.src=fr.dataset.src;if(walk.on)exitWalk()}
+  w.classList.toggle('on',pid);
+}
+document.getElementById('tab3d').onclick=()=>setTab('3d');
+document.getElementById('tabPid').onclick=()=>setTab('pid');
+addEventListener('message',e=>{if(e.data&&e.data.type==='show3d')setTab('3d')});
+
+/* ---------- Main loop: never cancelled, so nothing can "freeze" ---------- */
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.1);
+  if(walk.on)applyWalk(dt);else controls.update();
+  renderer.render(scene,camera);
+});
+
+loadAll().then(()=>document.getElementById('loader').classList.add('done'))
+  .catch(err=>{console.error(err);document.getElementById('lmsg').textContent=T('back')+err.message;document.getElementById('lmsg').style.color='#f85149'});
+</script>
+</body>
+</html>

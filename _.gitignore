@@ -1,0 +1,10 @@
+node_modules/
+.vercel/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+# raw uncompressed model (only the .glb.gz files are deployed)
+*.glb
+!*.glb.gz
