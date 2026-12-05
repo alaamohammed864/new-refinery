@@ -52,6 +52,15 @@ def main() -> None:
         if required not in pid_html:
             raise SystemExit(f"Missing thermo-lite feature marker: {required}")
     print("PASS thermo-lite: metadata, nominal flow estimates, assumed Cp and training-only labels")
+    symbols = json.loads((ROOT / "data/isa-symbols.json").read_text(encoding="utf-8"))
+    keys = {item["key"] for item in symbols["symbols"]}
+    expected_symbols = {"pump", "comp", "valve", "cv", "psv", "tank", "col", "hx", "furn", "sph"}
+    if keys != expected_symbols or symbols.get("scope") != "simplified-training-legend":
+        raise SystemExit("Unexpected P&ID symbol legend register")
+    for required in ("renderIsaLegend", "isaBtn", "isaBox", "SYMBOL LEGEND", "not a complete or certified ISA-5.1"):
+        if required not in pid_html:
+            raise SystemExit(f"Missing P&ID legend UI marker: {required}")
+    print(f"PASS P&ID legend: {len(keys)} bilingual training symbol records and UI markers")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
