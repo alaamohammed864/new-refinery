@@ -11,14 +11,14 @@ EXPECTED = {"FIC-1001", "LIC-1001", "PIC-1001", "TIC-1001"}
 
 def check_html_scripts(path: Path) -> int:
     html = path.read_text(encoding="utf-8")
-    blocks = re.findall(r"<script\\b([^>]*)>(.*?)</script\\s*>", html, flags=re.I | re.S)
+    blocks = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, flags=re.I | re.S)
     checked = 0
     for attrs, source in blocks:
-        if re.search(r"\\bsrc\\s*=", attrs, flags=re.I):
+        if re.search(r"\bsrc\s*=", attrs, flags=re.I):
             continue
-        if re.search(r'type\\s*=\\s*["\\']importmap["\\']', attrs, flags=re.I):
+        if re.search(r"""type\s*=\s*["']importmap["']""", attrs, flags=re.I):
             continue
-        suffix = ".mjs" if re.search(r'type\\s*=\\s*["\\']module["\\']', attrs, flags=re.I) else ".js"
+        suffix = ".mjs" if re.search(r"""type\s*=\s*["']module["']""", attrs, flags=re.I) else ".js"
         with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8", delete=False) as tmp:
             tmp.write(source)
             temp_path = Path(tmp.name)
