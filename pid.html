@@ -333,6 +333,7 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 function trend(){const o=E[sel],el=document.getElementById('tr');if(!el||!o||!o.h)return;const C={t:'#f0883e',p:'#58a6ff',l:'#3fb950'};let h='';for(const k in o.h){const a=o.h[k];if(a.length<2)continue;const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1;h+=`<polyline fill="none" stroke="${C[k]}" stroke-width="1.6" points="${a.map((v,i)=>(i/119*240).toFixed(1)+','+(56-(v-mn)/r*50).toFixed(1)).join(' ')}"/>`}el.innerHTML=h}
 function historianSample(){
  const values={};Object.values(E).forEach(o=>{const v={};if(o.t&&Number.isFinite(o.cur.t))v.temperature_C=Number(o.cur.t.toFixed(2));if(o.p&&Number.isFinite(o.cur.p))v.pressure_bar=Number(o.cur.p.toFixed(3));if(o.lv!==undefined&&Number.isFinite(o.lv))v.level_pct=Number(o.lv.toFixed(2));if(Object.keys(v).length)values[o.tag]=v;});
+ Object.values(CTRL).forEach(c=>{values[c.tag]={pv:c.pv,sp:c.sp,output_pct:c.out,mode:c.mode}});
  if(Object.keys(values).length){hist.push({ts:Date.now(),values});if(hist.length>HIST_MAX)hist.splice(0,hist.length-HIST_MAX);}
 }
 function historianSave(force=false){
@@ -358,11 +359,11 @@ function exportHistorianCsv(tag){
  const rows=hist.filter(r=>r.values&&r.values[tag]);if(!rows.length)return;
  const keys=[...new Set(rows.flatMap(r=>Object.keys(r.values[tag]||{})))],quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const csv=['Timestamp,Tag,'+keys.map(quote).join(','),...rows.map(r=>[new Date(r.ts).toISOString(),tag,...keys.map(k=>r.values[tag][k]??'')].map(quote).join(','))].join('\r\n');
- const blob=new Blob(['\\ufeff',csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='VARNHOLT-Historian-'+tag+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='VARNHOLT-Historian-'+tag+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function tick(dt){if(dt>0){step(dt);histElapsed+=dt;histSaveElapsed+=dt;if(histElapsed>=HIST_INTERVAL){histElapsed%=HIST_INTERVAL;historianSample();historianSave()}}else{solve();step(.0001)}paint();paintAlarms();trend();paintLoops();if(document.getElementById('historybox')?.classList.contains('open')&&(tick.n=(tick.n||0)+1)%4===0)renderHistory();if(sel&&E[sel]&&dt>0&&(tick.n=(tick.n||0)+1)%8==0)panel()}
 Object.values(E).forEach(o=>{if(o.l!==undefined)o.lv=o.l});
-solve();for(let i=0;i<80;i++)step(1);alarms={};historianSample();ui();
+solve();for(let i=0;i<80;i++)step(1);alarms={};historianSample();historianSave(true);ui();
 setInterval(()=>tick(.25),250);
 </script>
 </body>
