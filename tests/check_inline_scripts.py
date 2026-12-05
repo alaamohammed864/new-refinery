@@ -61,6 +61,9 @@ def main() -> None:
         if required not in pid_html:
             raise SystemExit(f"Missing P&ID legend UI marker: {required}")
     print(f"PASS P&ID legend: {len(keys)} bilingual training symbol records and UI markers")
+    if "const art=[" not in pid_html or "viewBox=\\\"0 0 52 46\\\"" not in pid_html:
+        raise SystemExit("Missing SVG symbol previews in P&ID legend")
+    print("PASS P&ID legend: inline SVG preview set")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
