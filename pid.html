@@ -13,6 +13,7 @@ button:hover{background:#30363d}button.on{background:#094771;border-color:#1f6fe
 #bar{display:flex;gap:5px;align-items:center;padding:5px 8px;background:#161b22;border-bottom:1px solid #30363d;overflow-x:auto;white-space:nowrap}
 #bar .sp{flex:1}
 #tagSearch{width:150px;min-width:110px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:5px 8px;direction:ltr}
+#loopbox{display:none;position:fixed;z-index:20;top:54px;right:12px;width:min(620px,calc(100vw - 24px));max-height:72vh;overflow:auto;background:#161b22;border:1px solid #485568;border-radius:8px;padding:12px;box-shadow:0 12px 36px #000b;direction:inherit}#loopbox.open{display:block}.loopcard{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid #30363d}.loopcard input{max-width:100%;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:4px}.loopmeta{font:11px Consolas,monospace;color:#8b949e;direction:ltr}.loopnote{color:#d29922;font-size:11px;margin:8px 0}
 body.high-contrast{background:#000;color:#fff}body.high-contrast #bar,body.high-contrast #panel,body.high-contrast #alm{background:#000;border-color:#fff}body.high-contrast #cv{background:#000}body.high-contrast .mut,body.high-contrast .nm,body.high-contrast .pl{color:#fff;fill:#fff}body.high-contrast button,body.high-contrast #tagSearch{background:#000;color:#fff;border-color:#fff}
 #main{display:grid;grid-template-columns:1fr 290px;min-height:0}
 #cv{position:relative;min-width:0;background:radial-gradient(#1f2833 1px,transparent 1.2px) 0 0/24px 24px,#0c1117;direction:ltr}
@@ -56,12 +57,13 @@ h3{font-size:14px;color:#fff;margin-bottom:2px}.mut{color:#8b949e}
  <div id="bar"></div>
  <div id="main"><div id="cv"><svg id="svg"></svg><div id="ttl"></div></div><div id="panel"></div></div>
  <div id="alm"></div>
+ <div id="loopbox" role="dialog" aria-label="PID controller faceplates"></div>
 </div>
 <script>
 /* ===== i18n ===== */
 let lang='ar';try{lang=localStorage.getItem('vh-lang')||'ar'}catch(e){}
-const I={ar:{ov:'نظرة عامة',search:'بحث بالـ Tag أو الاسم…',fit:'ملاءمة المخطط',exportSvg:'تصدير SVG',contrast:'تباين عالٍ',notFound:'لم يتم العثور على معدة مطابقة',start:'تشغيل',stop:'إيقاف',open:'فتح',close:'غلق',run:'يعمل',off:'متوقف',trip:'فصل (لا تغذية)',al:'الإنذارات',ack:'إقرار',reset:'إعادة ضبط',sc:'سيناريو تدريبي…',up:'المصدر (مدخل)',dn:'المستقبِل (مخرج)',st:'التيارات',d3:'عرض في 3D',hint:'انقر على أي معدة لعرضها والتحكم بها، أو انقر عليها مرتين للتشغيل/الإيقاف',none:'لا توجد إنذارات',pick:'اختر معدة من المخطط',state:'الحالة',lvl:'المستوى',goto:'فتح الوحدة'},
-en:{ov:'Overview',search:'Search tag or equipment…',fit:'Fit diagram',exportSvg:'Export SVG',contrast:'High contrast',notFound:'No matching equipment found',start:'Start',stop:'Stop',open:'Open',close:'Close',run:'Running',off:'Stopped',trip:'Tripped (no feed)',al:'Alarms',ack:'ACK',reset:'Reset',sc:'Training scenario…',up:'Upstream (inlets)',dn:'Downstream (outlets)',st:'Streams',d3:'Show in 3D',hint:'Click equipment to inspect & operate it; double-click to start/stop',none:'No active alarms',pick:'Select equipment on the diagram',state:'State',lvl:'Level',goto:'Open unit'}};
+const I={ar:{ov:'نظرة عامة',loops:'حلقات التحكم',loopTitle:'لوحات التحكم PID',auto:'آلي AUTO',manual:'يدوي MAN',setpoint:'القيمة المطلوبة SP',output:'خرج التحكم OUT',process:'القيمة المقاسة PV',loopNote:'محاكاة تدريبية نوعية وليست منظومة تحكم صناعية أو نظاماً معتمداً للسلامة.',search:'بحث بالـ Tag أو الاسم…',fit:'ملاءمة المخطط',exportSvg:'تصدير SVG',contrast:'تباين عالٍ',notFound:'لم يتم العثور على معدة مطابقة',start:'تشغيل',stop:'إيقاف',open:'فتح',close:'غلق',run:'يعمل',off:'متوقف',trip:'فصل (لا تغذية)',al:'الإنذارات',ack:'إقرار',reset:'إعادة ضبط',sc:'سيناريو تدريبي…',up:'المصدر (مدخل)',dn:'المستقبِل (مخرج)',st:'التيارات',d3:'عرض في 3D',hint:'انقر على أي معدة لعرضها والتحكم بها، أو انقر عليها مرتين للتشغيل/الإيقاف',none:'لا توجد إنذارات',pick:'اختر معدة من المخطط',state:'الحالة',lvl:'المستوى',goto:'فتح الوحدة'},
+en:{ov:'Overview',loops:'Control Loops',loopTitle:'PID Controller Faceplates',auto:'AUTO',manual:'MAN',setpoint:'Setpoint SP',output:'Controller Output OUT',process:'Process Value PV',loopNote:'Qualitative training simulation only; not an industrial control or certified safety system.',search:'Search tag or equipment…',fit:'Fit diagram',exportSvg:'Export SVG',contrast:'High contrast',notFound:'No matching equipment found',start:'Start',stop:'Stop',open:'Open',close:'Close',run:'Running',off:'Stopped',trip:'Tripped (no feed)',al:'Alarms',ack:'ACK',reset:'Reset',sc:'Training scenario…',up:'Upstream (inlets)',dn:'Downstream (outlets)',st:'Streams',d3:'Show in 3D',hint:'Click equipment to inspect & operate it; double-click to start/stop',none:'No active alarms',pick:'Select equipment on the diagram',state:'State',lvl:'Level',goto:'Open unit'}};
 const T=k=>I[lang][k];
 const D={tank:['Atmospheric storage tank – buffers feed and products between units.','خزان تخزين جوي – يوازن التغذية والمنتجات بين الوحدات.'],sph:['Pressurised sphere for LPG/NGL storage.','كرة ضغط لتخزين الغاز المسال.'],drum:['Process vessel – separates vapour/liquid phases and provides surge volume.','وعاء عملية – يفصل الطور الغازي عن السائل ويوفر حجم تخزين مؤقت.'],col:['Fractionation/absorption column – separates components by volatility on trays.','عمود تجزئة/امتصاص – يفصل المكونات حسب التطاير على الصواني.'],rx:['Fixed-bed catalytic reactor – converts sulfur compounds with hydrogen.','مفاعل حفاز بطبقة ثابتة – يحوّل مركبات الكبريت بوجود الهيدروجين.'],furn:['Fired heater – raises feed temperature; trips on low feed flow or loss of fuel gas.','فرن تسخين – يرفع حرارة التغذية؛ يفصل عند انخفاض التغذية أو فقدان غاز الوقود.'],hx:['Shell & tube exchanger – recovers heat or cools/condenses with cooling water.','مبادل حراري – يسترجع الحرارة أو يبرّد/يكثّف بماء التبريد.'],ac:['Air-cooled exchanger – cools process stream using fans.','مبرّد هوائي – يبرّد التيار بمراوح الهواء.'],pump:['Centrifugal pump – adds pressure to move liquid. Stopping it stops everything downstream.','مضخة طرد مركزي – ترفع الضغط لنقل السائل. إيقافها يوقف كل ما بعدها.'],comp:['Compressor – raises gas pressure (recycle, fuel gas, air).','ضاغط – يرفع ضغط الغاز (إعادة تدوير، وقود، هواء).'],valve:['Block valve – isolates a line.','صمام عزل – يعزل الخط.'],cv:['Control valve – regulates flow.','صمام تحكم – ينظم التدفق.'],psv:['Pressure safety valve – lifts to flare when vessel pressure is too high.','صمام أمان – يفتح نحو الشعلة عند ارتفاع الضغط في الوعاء.'],tower:['Cooling tower – rejects heat from cooling water to atmosphere.','برج تبريد – يطرح حرارة ماء التبريد إلى الجو.'],boiler:['Steam boiler – produces HP steam from BFW and fuel gas.','مرجل بخار – ينتج بخاراً عالي الضغط من ماء التغذية وغاز الوقود.'],pkg:['Package unit / header / boundary.','وحدة مجمّعة / مجمّع / حد الوحدة.'],flare:['Flare stack – safely burns relief and waste gases.','مدخنة الشعلة – تحرق غازات التنفيس والنفايات بأمان.']};
 
@@ -114,6 +116,36 @@ const PP=[
 ['V-1004','U-7001','flare','Flare gas'],['U-7002:R','Treated Water','water','Treated water']];
 const MC={crude:'#c99a3c',hc:'#4fc3f7',gas:'#ffb74d',steam:'#e6edf3',cw:'#2f81f7',h2:'#a78bfa',amine:'#2dd4bf',acid:'#f87171',resid:'#a1887f',fuel:'#e3b341',flare:'#ff5d3c',water:'#58a6ff',sulfur:'#f2cc60',air:'#8b949e',n2:'#79c0ff'};
 const AUX={fuel:1,steam:1,cw:1,air:1,n2:1};
+/* Training-grade PI approximations; not safety-rated or production controls. */
+const CTRL={
+ FIC:{tag:'FIC-1001',service:'Crude charge flow',sp:50000,pv:50000,out:100,mode:'AUTO',bias:100,kp:.0012,ki:.00008,integral:0,reverse:false},
+ LIC:{tag:'LIC-1001',service:'Overhead receiver level',sp:50,pv:50,out:50,mode:'AUTO',bias:50,kp:1.1,ki:.035,integral:0,reverse:true},
+ PIC:{tag:'PIC-1001',service:'Overhead receiver pressure',sp:1.8,pv:1.8,out:50,mode:'AUTO',bias:50,kp:24,ki:.8,integral:0,reverse:true},
+ TIC:{tag:'TIC-1001',service:'Crude heater outlet temperature',sp:360,pv:360,out:65,mode:'AUTO',bias:65,kp:.55,ki:.018,integral:0,reverse:false}
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function controllerStep(dt){
+ for(const k of Object.keys(CTRL)){
+  const c=CTRL[k],o=k==='FIC'?E['FV-1001']:k==='LIC'||k==='PIC'?E['V-1001']:E['F-1001'];if(!o)continue;
+  c.pv=k==='FIC'?50000*(o.opening===undefined?100:o.opening)/100:k==='LIC'?(o.lv===undefined?50:o.lv):k==='PIC'?(o.cur.p===undefined?1.8:o.cur.p):(o.cur.t===undefined?360:o.cur.t);
+  if(c.mode==='AUTO'&&dt>0){const err=(c.sp-c.pv)*(c.reverse?-1:1);c.integral=clamp(c.integral+err*c.ki*dt,-35,35);c.out=clamp(c.bias+c.kp*err+c.integral,0,100);}
+  if(k==='FIC')o.opening=c.out;
+ }
+}
+function renderLoops(){
+ const el=document.getElementById('loopbox');if(!el)return;
+ let html='<div style="display:flex;justify-content:space-between;align-items:center"><b>'+T('loopTitle')+'</b><button id="closeLoops">✕</button></div><div class="loopnote">'+T('loopNote')+'</div>';
+ for(const k of Object.keys(CTRL)){const c=CTRL[k];html+='<div class="loopcard"><strong>'+c.tag+'</strong><div>'+c.service+'<div class="loopmeta">'+T('process')+': <span id="pv-'+k+'">'+c.pv.toFixed(k==='FIC'?0:1)+'</span> &nbsp; '+T('output')+': <span id="out-'+k+'">'+c.out.toFixed(1)+'%</span></div><input type="range" min="0" max="100" step="1" value="'+c.out+'" data-out="'+k+'"></div><div><label class="loopmeta">'+T('setpoint')+'</label><input type="number" step="'+(k==='FIC'?100:k==='TIC'?1:.1)+'" value="'+c.sp+'" data-sp="'+k+'"><div style="display:flex;gap:4px;margin-top:4px"><button data-mode="'+k+'" data-value="AUTO" class="'+(c.mode==='AUTO'?'on':'')+'">'+T('auto')+'</button><button data-mode="'+k+'" data-value="MAN" class="'+(c.mode==='MAN'?'on':'')+'">'+T('manual')+'</button></div></div></div>';}
+ el.innerHTML=html;el.classList.add('open');el.querySelector('#closeLoops').onclick=()=>el.classList.remove('open');
+ el.querySelectorAll('[data-sp]').forEach(x=>x.onchange=()=>{const c=CTRL[x.dataset.sp],v=Number(x.value);if(Number.isFinite(v)){c.sp=clamp(v,0,x.dataset.sp==='FIC'?60000:x.dataset.sp==='TIC'?500:100);c.integral=0;}});
+ el.querySelectorAll('[data-out]').forEach(x=>x.oninput=()=>{CTRL[x.dataset.out].out=Number(x.value);CTRL[x.dataset.out].mode='MAN';controllerStep(0);paintLoops();});
+ el.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>{const c=CTRL[x.dataset.mode];c.mode=x.dataset.value;c.integral=0;if(c.mode==='AUTO')c.bias=c.out;renderLoops();});
+}
+function paintLoops(){
+ const el=document.getElementById('loopbox');if(!el||!el.classList.contains('open'))return;
+ for(const k of Object.keys(CTRL)){const c=CTRL[k],p=document.getElementById('pv-'+k),o=document.getElementById('out-'+k),r=el.querySelector('[data-out="'+k+'"]');if(p)p.textContent=c.pv.toFixed(k==='FIC'?0:1);if(o)o.textContent=c.out.toFixed(1)+'%';if(r&&document.activeElement!==r)r.value=c.out;}
+}
+
 
 /* ===== Model build ===== */
 const E={},UN={};SH.forEach(s=>UN[s[0]]=s);
@@ -136,14 +168,15 @@ function solve(){
   } if(!ch)break;}
 }
 function step(dt){
+ controllerStep(dt);
  const all=Object.values(E);
  all.forEach(o=>{ if(o.lv===undefined&&o.l!==undefined)o.lv=o.l;
   const rl=o.outs.filter(p=>!(p.b&&p.b.psv));
   const inF=o.ins.some(p=>!AUX[p.m]&&vis(p)),outF=rl.some(vis);
-  if(o.l!==undefined)o.lv=Math.max(0,Math.min(100,o.lv+((inF?1:0)-(outF?1:0))*.6*dt));
+  if(o.l!==undefined){const draw=o.tag==='V-1001'?CTRL.LIC.out/50:1;o.lv=Math.max(0,Math.min(100,o.lv+((inF?1:0)-(outF?1:0)*draw)*.6*dt));}
   o.blocked=o.ins.some(vis)&&rl.some(p=>!vis(p));
-  if(o.t)o.cur.t=(o.cur.t??30)+((o.pass?o.t[0]:30)-(o.cur.t??30))*Math.min(1,.15*dt)+(o.pass?(Math.random()-.5)*.003*o.t[0]:0);
-  if(o.p){const tg=!o.pass&&!o.ins.some(vis)?1:o.blocked?o.p[0]*1.6:(o.pw?o.p[0]*1.15:o.p[0]);o.cur.p=(o.cur.p??1)+(tg-(o.cur.p??1))*Math.min(1,.25*dt)+(o.pass?(Math.random()-.5)*.004*o.p[0]:0);o.hiP=o.cur.p>o.p[1];}
+  if(o.t){const target=o.tag==='F-1001'?30+(CTRL.TIC.out/100)*(o.t[0]-30):(o.pass?o.t[0]:30);o.cur.t=(o.cur.t??30)+(target-(o.cur.t??30))*Math.min(1,.15*dt)+(o.pass?(Math.random()-.5)*.003*o.t[0]:0);}
+  if(o.p){const base=o.p[0],controlled=o.tag==='V-1001'?base*(1-(CTRL.PIC.out-50)/250):base;const tg=!o.pass&&!o.ins.some(vis)?1:o.blocked?controlled*1.6:(o.pw?controlled*1.15:controlled);o.cur.p=(o.cur.p??1)+(tg-(o.cur.p??1))*Math.min(1,.25*dt)+(o.pass?(Math.random()-.5)*.004*o.p[0]:0);o.hiP=o.cur.p>o.p[1];}
  });
   if(dt>=.2)all.forEach(o=>{const v={t:o.cur.t,p:o.cur.p,l:o.lv};o.h=o.h||{};for(const k in v)if(v[k]!==undefined&&(o[k]!==undefined||(k=='l'&&o.l!==undefined))){(o.h[k]=o.h[k]||[]).push(v[k]);if(o.h[k].length>120)o.h[k].shift()}});
  solve();
@@ -263,9 +296,10 @@ trend();document.getElementById('bt').onclick=()=>{o.on=!o.on;tick(0);panel()};
 /* ===== Bar / nav ===== */
 const SCN=[['P-1001 trip',['P-1001']],['Cooling water loss (P-5002)',['P-5002']],['Boiler trip (U-5001)',['U-5001']],['Block V-1001 gas outlet (K-1001 off) → PSV',['K-1001']],['Diesel export pump trip (P-6012)',['P-6012']],['Fuel gas loss (FG-001)',['FG-001']]];
 function bar(){
- document.getElementById('bar').innerHTML=`<span class="brand">VARNHOLT<i>·</i>HMI</span><button data-u="ov" class="${cur=='ov'?'on':''}">${T('ov')}</button>`+SH.map(s=>`<button data-u="${s[0]}" class="${cur==s[0]?'on':''}">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</button>`).join('')+`<span class="sp"></span><input id="tagSearch" type="search" placeholder="${T('search')}" aria-label="${T('search')}" list="tagList"><datalist id="tagList">${Object.values(E).map(o=>`<option value="${o.tag}">${o.name}</option>`).join('')}</datalist><button id="fitBtn" title="${T('fit')}">${T('fit')}</button><button id="svgBtn" title="${T('exportSvg')}">SVG</button><button id="contrastBtn" title="${T('contrast')}">◐</button><span class="kp" id="k1"></span><span class="kp" id="k2"></span><span class="kp" id="k3"></span><span id="badge"></span><select id="sc"><option value="">${T('sc')}</option>${SCN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select><button id="rs">${T('reset')}</button><button id="lg">${lang=='ar'?'EN':'عربي'}</button>`;
+ document.getElementById('bar').innerHTML=`<span class="brand">VARNHOLT<i>·</i>HMI</span><button data-u="ov" class="${cur=='ov'?'on':''}">${T('ov')}</button>`+SH.map(s=>`<button data-u="${s[0]}" class="${cur==s[0]?'on':''}">${lang=='ar'?s[2]:s[1].split(' — ')[0]}</button>`).join('')+`<span class="sp"></span><input id="tagSearch" type="search" placeholder="${T('search')}" aria-label="${T('search')}" list="tagList"><datalist id="tagList">${Object.values(E).map(o=>`<option value="${o.tag}">${o.name}</option>`).join('')}</datalist><button id="fitBtn" title="${T('fit')}">${T('fit')}</button><button id="loopsBtn">PID</button><button id="svgBtn" title="${T('exportSvg')}">SVG</button><button id="contrastBtn" title="${T('contrast')}">◐</button><span class="kp" id="k1"></span><span class="kp" id="k2"></span><span class="kp" id="k3"></span><span id="badge"></span><select id="sc"><option value="">${T('sc')}</option>${SCN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select><button id="rs">${T('reset')}</button><button id="lg">${lang=='ar'?'EN':'عربي'}</button>`;
  document.getElementById('tagSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();focusEquipment(e.target.value)}};
  document.getElementById('fitBtn').onclick=()=>fit();
+ document.getElementById('loopsBtn').onclick=()=>{const p=document.getElementById('loopbox');if(p.classList.contains('open'))p.classList.remove('open');else renderLoops()};
  document.getElementById('svgBtn').onclick=exportCurrentSvg;
  document.getElementById('contrastBtn').onclick=()=>document.body.classList.toggle('high-contrast');
  document.getElementById('sc').onchange=e=>{if(e.target.value!=='')SCN[e.target.value][1].forEach(t=>E[t].on=false);e.target.value='';tick(0)};
@@ -291,7 +325,7 @@ svg.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89,
 /* ===== Keyboard shortcuts ===== */
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea,[contenteditable=true]'))return;if(e.key==='/' ){e.preventDefault();document.getElementById('tagSearch')?.focus()}else if(e.key.toLowerCase()==='f'){fit()}else if(e.key.toLowerCase()==='e'){exportCurrentSvg()}});\n/* ===== Loop ===== */
 function trend(){const o=E[sel],el=document.getElementById('tr');if(!el||!o||!o.h)return;const C={t:'#f0883e',p:'#58a6ff',l:'#3fb950'};let h='';for(const k in o.h){const a=o.h[k];if(a.length<2)continue;const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1;h+=`<polyline fill="none" stroke="${C[k]}" stroke-width="1.6" points="${a.map((v,i)=>(i/119*240).toFixed(1)+','+(56-(v-mn)/r*50).toFixed(1)).join(' ')}"/>`}el.innerHTML=h}
-function tick(dt){if(dt>0)step(dt);else{solve();step(.0001)}paint();paintAlarms();trend();if(sel&&E[sel]&&dt>0&&(tick.n=(tick.n||0)+1)%8==0)panel()}
+function tick(dt){if(dt>0)step(dt);else{solve();step(.0001)}paint();paintAlarms();trend();paintLoops();if(sel&&E[sel]&&dt>0&&(tick.n=(tick.n||0)+1)%8==0)panel()}
 Object.values(E).forEach(o=>{if(o.l!==undefined)o.lv=o.l});
 solve();for(let i=0;i<80;i++)step(1);alarms={};ui();
 setInterval(()=>tick(.25),250);
