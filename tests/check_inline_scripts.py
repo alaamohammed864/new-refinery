@@ -79,6 +79,18 @@ def main() -> None:
         if required not in pid_html and required not in json.dumps(instrument_index):
             raise SystemExit(f"Missing instrument index / I/O register marker: {required}")
     print("PASS instrument index and I/O register: four known loops, no invented ranges or physical I/O assignments")
+    equipment = json.loads((ROOT / "data/equipment-datasheets.json").read_text(encoding="utf-8"))
+    equipment_tags = {item["tag"] for item in equipment["records"]}
+    if len(equipment_tags) != 71 or equipment.get("scope") != "conceptual-equipment-register":
+        raise SystemExit(f"Unexpected conceptual equipment register: {len(equipment_tags)} tags")
+    for item in equipment["records"]:
+        for field in ("designPressure", "designTemperature", "material", "designCode", "vendorData"):
+            if item.get(field) != "Not provided":
+                raise SystemExit(f"Unverified mechanical data must remain unset: {item['tag']} {field}")
+    for required in ("Equipment Register", "mode==='equipment'", "Simulated process values", "Not provided"):
+        if required not in pid_html:
+            raise SystemExit(f"Missing equipment register UI marker: {required}")
+    print(f"PASS equipment register: {len(equipment_tags)} tags, simulated values separated from missing design data")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
