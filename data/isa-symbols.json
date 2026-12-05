@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "scope": "simplified-training-legend",
+  "standardReference": "ISA-5.1 terminology only; graphical implementation is not a certified or complete standard library",
+  "symbols": [
+    {
+      "key": "pump",
+      "en": "Centrifugal pump",
+      "ar": "مضخة طرد مركزي",
+      "tagExample": "P-1001",
+      "note": "Simplified rotating-equipment silhouette; confirm exact symbol against project legend."
+    },
+    {
+      "key": "comp",
+      "en": "Compressor",
+      "ar": "ضاغط",
+      "tagExample": "K-1001",
+      "note": "Generic compressor silhouette; compressor type is not encoded."
+    },
+    {
+      "key": "valve",
+      "en": "Manual valve",
+      "ar": "صمام يدوي",
+      "tagExample": "HV",
+      "note": "Generic manual isolation valve."
+    },
+    {
+      "key": "cv",
+      "en": "Control valve",
+      "ar": "صمام تحكم",
+      "tagExample": "FV",
+      "note": "Control valve with simplified actuator indication."
+    },
+    {
+      "key": "psv",
+      "en": "Pressure safety valve",
+      "ar": "صمام أمان ضغط",
+      "tagExample": "PSV",
+      "note": "Schematic relief-device mark; not a sizing or certification representation."
+    },
+    {
+      "key": "tank",
+      "en": "Storage vessel",
+      "ar": "خزان",
+      "tagExample": "V",
+      "note": "Simplified storage-vessel outline."
+    },
+    {
+      "key": "col",
+      "en": "Column",
+      "ar": "عمود تقطير",
+      "tagExample": "C",
+      "note": "Tray indications are schematic."
+    },
+    {
+      "key": "hx",
+      "en": "Heat exchanger",
+      "ar": "مبادل حراري",
+      "tagExample": "E",
+      "note": "Generic exchanger mark; not a TEMA construction drawing."
+    },
+    {
+      "key": "furn",
+      "en": "Fired heater",
+      "ar": "فرن تسخين",
+      "tagExample": "F",
+      "note": "Fired-heater outline and flame mark."
+    },
+    {
+      "key": "sph",
+      "en": "Spherical vessel",
+      "ar": "خزان كروي",
+      "tagExample": "S",
+      "note": "Simplified spherical vessel outline."
+    }
+  ],
+  "limitations": [
+    "Not a complete ISA-5.1 symbol library.",
+    "No verified project legend or approved P&ID drawing set was supplied for symbol-by-symbol conformance review.",
+    "Use approved project drawings and legend for engineering issue and construction."
+  ]
+}
