@@ -90,3 +90,12 @@ The P&ID LINE / SIGNALS register includes an Equipment Register tab generated fr
 The displayed temperature, pressure and level values are process-simulation values or illustrative thresholds; they are not design conditions or mechanical ratings. Design pressure, design temperature, MAWP, design code, material, corrosion allowance, dimensions, thickness, weights, nozzle details, motor power/speed, pump curves, compressor maps, exchanger duty/area, heater duty, vendor and datasheet references remain explicitly `Not provided`. No values are inferred from equipment names or process simulation.
 
 The machine-readable `data/equipment-datasheets.json` is scoped as a conceptual equipment register, not an approved equipment list or datasheet package. This register is unsuitable for procurement, fabrication, inspection, operation, safeguarding or engineering design until reconciled against approved project documents and vendor records.
+
+
+## Pump and compressor performance register
+
+The LINE / SIGNALS register includes a Pump & Compressor Performance tab for the 20 pumps and 3 compressors defined in the conceptual P&ID equipment array. It shows equipment tag/service, current simulation pass status, the adjustable 0–100% speed command, and only nominal stream flow values explicitly present on directly connected entries in the conceptual `PP` array. The speed control updates the existing qualitative flow factor and does not represent a variable-speed drive implementation.
+
+Where a compressor has a simulated pressure state, it is labelled as simulated pressure, not a verified suction/discharge duty. Pumps do not have a modeled head/flow curve or differential pressure. Rated capacity, rated head, pressure ratio, NPSHr, rated speed, motor power, efficiency, vendor curve, compressor map, surge/choke limits, seal plan, bearing data and vibration limits remain `Not provided`.
+
+The machine-readable `data/rotating-equipment-performance.json` contains the 23 equipment records and explicit missing-rating fields. It is an educational simulation register only: no affinity-law scaling, hydraulic calculations, compressor thermodynamics, vendor performance validation or equipment sizing is performed. Do not use it for operation, procurement or engineering design.
