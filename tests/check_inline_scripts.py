@@ -41,7 +41,7 @@ def main() -> None:
         raise SystemExit(f"Unexpected controller tag register: {sorted(tags)}")
     print(f"PASS control-loops.json: {len(tags)} controller records")
     pid_html = (ROOT / "pid.html").read_text(encoding="utf-8")
-    for required in ("HIST_KEY", "HIST_MAX", "historianSample", "exportHistorianCsv", "historyBtn", "localStorage"):
+    for required in ("HIST_KEY", "HIST_MAX", "historianSample", "exportHistorianCsv", "historyBtn", "localStorage", "flowFactor", "speedPct", "opening", "opRange"):
         if required not in pid_html:
             raise SystemExit(f"Missing historian feature marker: {required}")
     print("PASS historian: bounded local history, sampling, UI and CSV export markers")
