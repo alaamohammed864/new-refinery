@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Lightweight static validation for the standalone HTML application."""
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXPECTED = {"FIC-1001", "LIC-1001", "PIC-1001", "TIC-1001"}
+
+def check_html_scripts(path: Path) -> int:
+    html = path.read_text(encoding="utf-8")
+    blocks = re.findall(r"<script\\b([^>]*)>(.*?)</script\\s*>", html, flags=re.I | re.S)
+    checked = 0
+    for attrs, source in blocks:
+        if re.search(r"\\bsrc\\s*=", attrs, flags=re.I):
+            continue
+        if re.search(r'type\\s*=\\s*["\\']importmap["\\']', attrs, flags=re.I):
+            continue
+        suffix = ".mjs" if re.search(r'type\\s*=\\s*["\\']module["\\']', attrs, flags=re.I) else ".js"
+        with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8", delete=False) as tmp:
+            tmp.write(source)
+            temp_path = Path(tmp.name)
+        try:
+            subprocess.run(["node", "--check", str(temp_path)], check=True)
+        finally:
+            temp_path.unlink(missing_ok=True)
+        checked += 1
+    if checked == 0:
+        raise SystemExit(f"No inline JavaScript checked in {path}")
+    print(f"PASS {path.name}: {checked} inline script(s)")
+    return checked
+
+def main() -> None:
+    count = check_html_scripts(ROOT / "index.html")
+    count += check_html_scripts(ROOT / "pid.html")
+    metadata = json.loads((ROOT / "data/control-loops.json").read_text(encoding="utf-8"))
+    tags = {item["tag"] for item in metadata["loops"]}
+    if tags != EXPECTED:
+        raise SystemExit(f"Unexpected controller tag register: {sorted(tags)}")
+    print(f"PASS control-loops.json: {len(tags)} controller records")
+    if count < 2:
+        raise SystemExit("Expected both application scripts to be checked")
+
+if __name__ == "__main__":
+    main()
