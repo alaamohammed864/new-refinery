@@ -45,6 +45,13 @@ def main() -> None:
         if required not in pid_html:
             raise SystemExit(f"Missing historian feature marker: {required}")
     print("PASS historian: bounded local history, sampling, UI and CSV export markers")
+    thermo = json.loads((ROOT / "data/thermo-lite.json").read_text(encoding="utf-8"))
+    if thermo.get("mode") != "training-estimate-only" or "Q_kW" not in thermo.get("formula", ""):
+        raise SystemExit("Invalid thermo-lite metadata or duty formula")
+    for required in ("thermoReport", "thermoPanel", "CP_KJ_KG_K", "Estimated thermal duty", "تقدير تدريبي فقط"):
+        if required not in pid_html:
+            raise SystemExit(f"Missing thermo-lite feature marker: {required}")
+    print("PASS thermo-lite: metadata, nominal flow estimates, assumed Cp and training-only labels")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
