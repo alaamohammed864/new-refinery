@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "scope": "training-controller-instrument-index",
+  "records": [
+    {
+      "tag": "FIC-1001",
+      "service": "CDU crude charge flow",
+      "function": "Flow indicating controller",
+      "pv": {
+        "source": "FV-1001 opening-derived flow",
+        "variable": "Crude charge flow",
+        "unit": "kg/h",
+        "method": "50000 × valve opening (%) / 100"
+      },
+      "output": {
+        "target": "FV-1001",
+        "variable": "Control valve opening",
+        "unit": "%"
+      },
+      "controller": "Training PI approximation",
+      "inputSignal": "Not specified; simulated internal PV",
+      "outputSignal": "Not specified; simulated internal command",
+      "range": "Not provided",
+      "ioChannel": "Not assigned",
+      "controlSystem": "Not mapped to PLC/DCS"
+    },
+    {
+      "tag": "LIC-1001",
+      "service": "V-1001 overhead receiver level",
+      "function": "Level indicating controller",
+      "pv": {
+        "source": "V-1001.lv",
+        "variable": "Receiver liquid level",
+        "unit": "%"
+      },
+      "output": {
+        "target": "V-1001",
+        "variable": "Approximate liquid-draw demand",
+        "unit": "%"
+      },
+      "controller": "Training PI approximation",
+      "inputSignal": "Not specified; simulated internal PV",
+      "outputSignal": "Not specified; simulated internal command",
+      "range": "Not provided",
+      "ioChannel": "Not assigned",
+      "controlSystem": "Not mapped to PLC/DCS"
+    },
+    {
+      "tag": "PIC-1001",
+      "service": "V-1001 overhead receiver pressure",
+      "function": "Pressure indicating controller",
+      "pv": {
+        "source": "V-1001.cur.p",
+        "variable": "Receiver pressure",
+        "unit": "bar"
+      },
+      "output": {
+        "target": "V-1001",
+        "variable": "Approximate pressure-control demand",
+        "unit": "%"
+      },
+      "controller": "Training PI approximation",
+      "inputSignal": "Not specified; simulated internal PV",
+      "outputSignal": "Not specified; simulated internal command",
+      "range": "Not provided",
+      "ioChannel": "Not assigned",
+      "controlSystem": "Not mapped to PLC/DCS"
+    },
+    {
+      "tag": "TIC-1001",
+      "service": "F-1001 crude heater outlet temperature",
+      "function": "Temperature indicating controller",
+      "pv": {
+        "source": "F-1001.cur.t",
+        "variable": "Heater outlet temperature",
+        "unit": "°C"
+      },
+      "output": {
+        "target": "F-1001",
+        "variable": "Approximate heater-duty demand",
+        "unit": "%"
+      },
+      "controller": "Training PI approximation",
+      "inputSignal": "Not specified; simulated internal PV",
+      "outputSignal": "Not specified; simulated internal command",
+      "range": "Not provided",
+      "ioChannel": "Not assigned",
+      "controlSystem": "Not mapped to PLC/DCS"
+    }
+  ],
+  "limitations": [
+    "Only the four controller records implemented in the training P&ID are indexed.",
+    "No separate field transmitter tags, instrument datasheets, calibrated ranges, alarm setpoints, I/O addresses, cable numbers, junction boxes, loop wiring, PLC/DCS allocation, or communication protocols were supplied.",
+    "The FIC-1001 PV is calculated from the FV-1001 simulated opening; it is not a flow-transmitter measurement.",
+    "These records are conceptual training data and are not an issued instrument index or I/O list."
+  ]
+}
