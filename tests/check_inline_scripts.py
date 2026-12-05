@@ -64,6 +64,10 @@ def main() -> None:
     if "const art=[" not in pid_html or "viewBox=" not in pid_html or "0 0 52 46" not in pid_html:
         raise SystemExit("Missing SVG symbol previews in P&ID legend")
     print("PASS P&ID legend: inline SVG preview set")
+    for required in ("renderRegister", "registerBtn", "registerBox", "ROW-", "Not provided", "Instrument Signals", "FIC-1001", "LIC-1001", "PIC-1001", "TIC-1001", "Conceptual"):
+        if required not in pid_html:
+            raise SystemExit(f"Missing line/signal register marker: {required}")
+    print("PASS line and signal register: derived row IDs, missing-spec labels and four conceptual loop relationships")
     if count < 2:
         raise SystemExit("Expected both application scripts to be checked")
 
